@@ -1,6 +1,10 @@
 # 量化工具箱
 
+[![Deploy to GitHub Pages](https://github.com/sosoyososo/simple-web-tool/actions/workflows/pages.yml/badge.svg)](https://github.com/sosoyososo/simple-web-tool/actions/workflows/pages.yml)
+
 纯前端静态站点，作为各个独立网页工具的统一入口。没有后端、没有构建步骤，所有内容都能直接在浏览器里运行。
+
+**在线演示：<https://sosoyososo.github.io/simple-web-tool/>**（点击即可打开）
 
 ## 本地预览
 
@@ -109,8 +113,14 @@ data/               可选的示例 CSV 数据
 
 ## 发布到 GitHub Pages
 
-1. 在 GitHub 上创建仓库并推送本目录内容（默认分支 `main` 或 `master`）。
-2. 进入仓库 **Settings → Pages → Build and deployment**，Source 选择 **GitHub Actions**。
-3. 推送后 `.github/workflows/pages.yml` 会自动把站点部署到 `https://<用户名>.github.io/<仓库名>/`。
+本仓库已启用 Pages，站点地址：<https://sosoyososo.github.io/simple-web-tool/>
 
-页面内所有资源都使用相对路径，因此带仓库子路径也能正常访问。
+1. 仓库 **Settings → Pages → Build and deployment**，Source 选择 **GitHub Actions**（已配置）。
+2. 每次推送到 `main` 分支，`.github/workflows/pages.yml` 会自动部署。
+3. 页面内所有资源都使用相对路径，因此带仓库子路径也能正常访问。
+
+仓库 About 建议填写：
+
+- Description：`量化工具箱：K 线、价格概率等纯前端网页工具的统一入口`
+- Website：`https://sosoyososo.github.io/simple-web-tool/`
+- Topics：`quant`, `trading`, `kline`, `stock`, `static-site`
