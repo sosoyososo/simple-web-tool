@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ohlcv-viewer",
+    "name": "K 线查看器",
+    "description": "导入 CSV / JSON 行情数据，查看日线、周线、月线蜡烛图。支持 A 股涨配色、十字光标与缩放，全部在浏览器本地完成。",
+    "category": "行情可视化",
+    "tags": ["K线", "OHLCV", "A股", "图表"],
+    "url": "tools/ohlcv-viewer.html",
+    "icon": "chart",
+    "badge": "常用"
+  },
+  {
+    "id": "price-probability",
+    "name": "价格概率分析",
+    "description": "基于历史价格统计各价位的出现天数与概率，提供多视图排序展示，辅助判断网格密度与仓位区间。内置示例数据可直接体验。",
+    "category": "概率统计",
+    "tags": ["概率", "价格分布", "网格", "排序"],
+    "url": "tools/price-probability.html",
+    "icon": "bars",
+    "badge": "常用"
+  }
+]

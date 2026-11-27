@@ -1,0 +1,5 @@
+.multica/
+.opencode/
+AGENTS.md
+__pycache__/
+*.pyc

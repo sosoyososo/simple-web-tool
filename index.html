@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="量化工具入口：K 线查看、价格概率分析等纯前端网页工具的分类导航。">
+<title>量化工具箱 · 功能入口</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">Q</span>
+    <div>
+      <h1>量化工具箱</h1>
+      <p>纯前端 · 静态功能入口</p>
+    </div>
+  </div>
+  <nav class="topnav" aria-label="主导航">
+    <a href="#tools">工具</a>
+    <a href="#about">关于</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h2>把常用工具，放进一个入口。</h2>
+    <p>这里收录的都是独立的纯前端网页。点击卡片即可打开对应工具，无需安装、无需后端。</p>
+  </section>
+
+  <section id="tools" class="tools-section">
+    <div class="controls">
+      <label class="search">
+        <span class="sr-only">搜索工具</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 104.47 10.03l4.75 4.75 1.41-1.41-4.75-4.75A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg>
+        <input id="search" type="search" placeholder="按名称或简介搜索…" autocomplete="off">
+      </label>
+      <div class="filters" id="categories" role="group" aria-label="按分类筛选"></div>
+      <div class="tagbar" id="tags" role="group" aria-label="按标签筛选"></div>
+    </div>
+
+    <div class="result-line">
+      <span id="count" aria-live="polite"></span>
+      <button id="clear" class="clear-btn" type="button" hidden>清除筛选</button>
+    </div>
+
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" hidden>
+      <p>没有匹配的工具。</p>
+      <button type="button" id="emptyClear">清除筛选</button>
+    </div>
+  </section>
+
+  <section id="about" class="about">
+    <h2>如何添加新工具</h2>
+    <ol>
+      <li>把独立的 HTML 页面放到 <code>tools/</code> 目录。</li>
+      <li>在 <code>tools.json</code> 增加一条记录（名称、简介、分类、标签、链接）。</li>
+      <li>提交后由 GitHub Actions 自动发布到 GitHub Pages。</li>
+    </ol>
+    <p>详情见仓库 README。</p>
+  </section>
+</main>
+
+<footer>
+  <span>纯静态页面 · 数据只在你的浏览器中处理</span>
+</footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>
