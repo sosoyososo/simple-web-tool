@@ -36,6 +36,16 @@
   .btn{background:var(--accent);color:#06231b;border:0;border-radius:6px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
   .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border);font-weight:400}
   .btn:hover{filter:brightness(1.1)}
+  .btn.danger:hover{border-color:var(--red);color:var(--red)}
+  .divider{width:1px;height:26px;background:var(--border);align-self:center}
+  #positionInput{width:82px}
+  .head-inner{display:flex;align-items:stretch}
+  .head-inner input.cell{flex:1;min-width:0;width:auto}
+  .drag-handle{flex:none;width:22px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:grab;font-size:13px;user-select:none;border-left:1px solid var(--border)}
+  .drag-handle:hover{color:var(--accent)}
+  .rownum .drag-handle{width:18px;border-left:0;display:inline-flex;vertical-align:middle}
+  th.pos-col,td.pos-row{background:#13201c;color:var(--accent)}
+  .drop-target{outline:2px dashed var(--blue);outline-offset:-2px}
   .segmented{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
   .segmented button{background:var(--panel2);color:var(--muted);border:0;padding:7px 14px;font-size:12px;cursor:pointer}
   .segmented button+button{border-left:1px solid var(--border)}
@@ -48,7 +58,7 @@
   th:last-child,td:last-child{border-right:0}
   tr:last-child th,tr:last-child td{border-bottom:0}
   thead th{background:var(--panel2);position:sticky;top:0;z-index:1}
-  .rownum{min-width:46px;width:46px;max-width:46px;color:var(--muted);text-align:center;font-size:11px;padding:6px 4px;background:var(--panel2)}
+  .rownum{min-width:60px;width:60px;max-width:60px;color:var(--muted);text-align:center;font-size:11px;padding:6px 2px;background:var(--panel2);white-space:nowrap}
   .celltext{display:block;padding:6px 9px;white-space:pre-wrap;word-break:break-word;min-height:30px}
   .celltext.empty{color:var(--muted)}
   .cellhead{font-weight:600}
@@ -107,13 +117,22 @@
       <div class="row" id="editTools">
         <button type="button" class="btn ghost" id="addColBtn">＋ 增加列</button>
         <button type="button" class="btn ghost" id="addRowBtn">＋ 增加行</button>
+        <span class="divider"></span>
+        <div class="field">
+          <label for="positionInput">位置（行 / 列序号）</label>
+          <input type="number" id="positionInput" min="1" value="1">
+        </div>
+        <button type="button" class="btn ghost" id="insertColBtn" title="在指定列之前插入一列">插入列</button>
+        <button type="button" class="btn ghost danger" id="deleteColBtn" title="删除指定列">删除列</button>
+        <button type="button" class="btn ghost" id="insertRowBtn" title="在指定行之前插入一行">插入行</button>
+        <button type="button" class="btn ghost danger" id="deleteRowBtn" title="删除指定行">删除行</button>
         <span class="hint" id="modeHint"></span>
       </div>
       <div class="table-wrap">
         <table id="table"></table>
       </div>
     </div>
-    <p class="note">逗号分隔、双引号转义的纯文本 CSV；单元格里可以包含逗号、引号与换行。第一行为列名。不做公式、样式、排序筛选、多工作表或 xlsx 等格式。</p>
+    <p class="note">编辑模式下点列头或行号（也可填「位置」序号）指定位置，再插入 / 删除行或列；拖动 ⠿ 手柄可调整行、列顺序。逗号分隔、双引号转义的纯文本 CSV；单元格里可以包含逗号、引号与换行。第一行为列名。不做公式、样式、排序筛选、多工作表或 xlsx 等格式。</p>
   </section>
 </div>
 
@@ -189,6 +208,16 @@
     return row;
   }
 
+  function padRows() {
+    var cols = columnCount();
+    rows.forEach(function (row) { while (row.length < cols) row.push(''); });
+  }
+
+  function positionValue() {
+    var n = parseInt($('positionInput').value, 10);
+    return isNaN(n) || n < 1 ? 1 : n;
+  }
+
   function textCell(tag, text, isHead, column) {
     var node = document.createElement(tag);
     var span = document.createElement('span');
@@ -198,18 +227,45 @@
     return node;
   }
 
+  function makeHandle(type, index) {
+    var h = document.createElement('span');
+    h.className = 'drag-handle';
+    h.setAttribute('draggable', 'true');
+    h.setAttribute('data-drag-' + type, index);
+    h.setAttribute('title', type === 'col' ? '拖动调整列顺序' : '拖动调整行顺序');
+    h.textContent = '⠿';
+    return h;
+  }
+
   function inputCell(r, c) {
-    var th = document.createElement(r === 0 ? 'th' : 'td');
+    var isHead = r === 0;
+    var cell = document.createElement(isHead ? 'th' : 'td');
+    cell.setAttribute('data-drop-col', c);
+    if (isHead) {
+      cell.setAttribute('data-pos-col', c);
+      if (c + 1 === positionValue()) cell.className = 'pos-col';
+    } else {
+      cell.setAttribute('data-drop-row', r);
+      cell.setAttribute('data-pos-row', r);
+    }
     var input = document.createElement('input');
     input.type = 'text';
     input.className = 'cell';
     input.value = rows[r][c] || '';
-    input.placeholder = r === 0 ? '列名' : '';
+    input.placeholder = isHead ? '列名' : '';
     input.setAttribute('data-r', r);
     input.setAttribute('data-c', c);
-    input.setAttribute('aria-label', (r === 0 ? '列名' : '第 ' + r + ' 行') + '，第 ' + (c + 1) + ' 列');
-    th.appendChild(input);
-    return th;
+    input.setAttribute('aria-label', (isHead ? '列名' : '第 ' + r + ' 行') + '，第 ' + (c + 1) + ' 列');
+    if (isHead) {
+      var inner = document.createElement('div');
+      inner.className = 'head-inner';
+      inner.appendChild(input);
+      inner.appendChild(makeHandle('col', c));
+      cell.appendChild(inner);
+    } else {
+      cell.appendChild(input);
+    }
+    return cell;
   }
 
   function render() {
@@ -217,6 +273,7 @@
     table.innerHTML = '';
     var cols = columnCount();
     var header = rows[0] || [];
+    var editing = mode === 'edit';
     var thead = document.createElement('thead');
     var headRow = document.createElement('tr');
     var corner = document.createElement('th');
@@ -224,7 +281,7 @@
     corner.textContent = '#';
     headRow.appendChild(corner);
     for (var c = 0; c < cols; c++) {
-      if (mode === 'edit') headRow.appendChild(inputCell(0, c));
+      if (editing) headRow.appendChild(inputCell(0, c));
       else headRow.appendChild(textCell('th', header[c] || '', true, c));
     }
     thead.appendChild(headRow);
@@ -234,22 +291,32 @@
     for (var r = 1; r < rows.length; r++) {
       var tr = document.createElement('tr');
       var num = document.createElement('td');
-      num.className = 'rownum';
-      num.textContent = r;
+      num.className = 'rownum' + (editing && r === positionValue() ? ' pos-row' : '');
+      if (editing) {
+        num.setAttribute('data-drop-row', r);
+        num.setAttribute('data-pos-row', r);
+        num.appendChild(makeHandle('row', r));
+        var label = document.createElement('span');
+        label.textContent = r;
+        num.appendChild(label);
+      } else {
+        num.textContent = r;
+      }
       tr.appendChild(num);
       for (var j = 0; j < cols; j++) {
-        if (mode === 'edit') tr.appendChild(inputCell(r, j));
+        if (editing) tr.appendChild(inputCell(r, j));
         else tr.appendChild(textCell('td', rows[r][j] || '', false, j));
       }
       tbody.appendChild(tr);
     }
     table.appendChild(tbody);
 
-    var editing = mode === 'edit';
     $('editTools').hidden = !editing;
     $('previewBtn').className = editing ? '' : 'active';
     $('editBtn').className = editing ? 'active' : '';
-    $('modeHint').textContent = editing ? '编辑模式：直接修改任意单元格，或增加行 / 列。' : '预览模式：只读查看；点「编辑」后即可修改。';
+    $('modeHint').textContent = editing
+      ? '点列头 / 行号或填序号指定位置，修改单元格；拖动 ⠿ 调整行、列顺序。'
+      : '预览模式：只读查看；点「编辑」后即可修改。';
     $('status').textContent = '共 ' + Math.max(0, rows.length - 1) + ' 行数据 · ' + cols + ' 列 · ' +
       (editing ? '编辑中' : '预览（只读）') + ' · 来源：' + (source === 'upload' ? '上传文件' : '新建');
   }
@@ -346,11 +413,125 @@
     render();
   });
 
+  // 指定位置插入 / 删除：位置序号 1 起算，列指第 N 列，行指第 N 条数据行。
+  $('insertColBtn').addEventListener('click', function () {
+    padRows();
+    var at = Math.min(positionValue(), columnCount() + 1) - 1;
+    rows.forEach(function (row) { row.splice(at, 0, ''); });
+    render();
+  });
+  $('deleteColBtn').addEventListener('click', function () {
+    padRows();
+    var at = positionValue() - 1;
+    if (at >= columnCount()) return;
+    rows.forEach(function (row) { row.splice(at, 1); });
+    padRows();
+    render();
+  });
+  $('insertRowBtn').addEventListener('click', function () {
+    var at = Math.min(positionValue(), rows.length);
+    rows.splice(at, 0, blankRow(columnCount()));
+    render();
+  });
+  $('deleteRowBtn').addEventListener('click', function () {
+    var at = positionValue();
+    if (at >= rows.length) return;
+    rows.splice(at, 1);
+    render();
+  });
+  $('positionInput').addEventListener('input', render);
+
   $('table').addEventListener('input', function (e) {
     var target = e.target;
     if (!target || target.className !== 'cell') return;
     setCell(Number(target.getAttribute('data-r')), Number(target.getAttribute('data-c')), target.value);
   });
+
+  // 点击列头 / 单元格选中位置；只改序号，不重绘表格以免打断输入焦点
+  $('table').addEventListener('click', function (e) {
+    var node = e.target;
+    var col = null, row = null;
+    while (node && node !== $('table')) {
+      if (node.getAttribute) {
+        if (col === null) col = node.getAttribute('data-pos-col');
+        if (row === null) row = node.getAttribute('data-pos-row');
+      }
+      node = node.parentNode;
+    }
+    var n = col !== null ? Number(col) + 1 : (row !== null ? Number(row) : null);
+    if (n !== null && String(n) !== String($('positionInput').value)) {
+      $('positionInput').value = n;
+    }
+  });
+
+  // 拖动 ⠿ 手柄调整行 / 列顺序（HTML5 拖放，纯本地）
+  var drag = null, dropZone = null;
+
+  function findZone(node, attr) {
+    while (node && node !== $('table')) {
+      if (node.getAttribute && node.getAttribute(attr) !== null) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  function clearDrop() {
+    if (dropZone) dropZone.className = dropZone.className.replace(/\s*drop-target\b/g, '');
+    dropZone = null;
+  }
+
+  function moveItem(type, from, to) {
+    if (type === 'col') {
+      if (from === to) return;
+      padRows();
+      rows.forEach(function (row) {
+        var value = row.splice(from, 1)[0];
+        row.splice(to, 0, value);
+      });
+      $('positionInput').value = to + 1;
+    } else {
+      if (from === to) return;
+      var item = rows.splice(from, 1)[0];
+      rows.splice(to, 0, item);
+      $('positionInput').value = to;
+    }
+    render();
+  }
+
+  $('table').addEventListener('dragstart', function (e) {
+    var handle = e.target;
+    if (!handle || !handle.getAttribute || handle.className !== 'drag-handle') return;
+    var col = handle.getAttribute('data-drag-col');
+    var row = handle.getAttribute('data-drag-row');
+    if (col !== null) drag = { type: 'col', from: Number(col) };
+    else if (row !== null) drag = { type: 'row', from: Number(row) };
+    if (drag && e.dataTransfer) {
+      e.dataTransfer.setData('text/plain', drag.type + ':' + drag.from);
+      e.dataTransfer.effectAllowed = 'move';
+    }
+  });
+  $('table').addEventListener('dragover', function (e) {
+    if (!drag) return;
+    var attr = drag.type === 'col' ? 'data-drop-col' : 'data-drop-row';
+    var zone = findZone(e.target, attr);
+    if (!zone) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    clearDrop();
+    dropZone = zone;
+    zone.className += ' drop-target';
+  });
+  $('table').addEventListener('drop', function (e) {
+    if (!drag) return;
+    var attr = drag.type === 'col' ? 'data-drop-col' : 'data-drop-row';
+    var zone = findZone(e.target, attr);
+    e.preventDefault();
+    clearDrop();
+    var current = drag;
+    drag = null;
+    if (zone) moveItem(current.type, current.from, Number(zone.getAttribute(attr)));
+  });
+  $('table').addEventListener('dragend', function () { drag = null; clearDrop(); });
 
   var drop = $('dropHint');
   ['dragenter', 'dragover'].forEach(function (type) {
