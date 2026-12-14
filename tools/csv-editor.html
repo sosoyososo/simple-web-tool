@@ -46,6 +46,18 @@
   .rownum .drag-handle{width:18px;border-left:0;display:inline-flex;vertical-align:middle}
   th.pos-col,td.pos-row{background:#13201c;color:var(--accent)}
   .drop-target{outline:2px dashed var(--blue);outline-offset:-2px}
+  .view-row{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+  .check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
+  input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px}
+  #maxWidth{width:92px}
+  #workspace.full-window{position:fixed;inset:0;z-index:50;margin:0;padding:14px 16px 24px;overflow:auto;background:var(--bg)}
+  body.full-window-active{overflow:hidden}
+  #workspace.full-window .table-wrap{max-height:none;height:calc(100vh - 260px);min-height:200px}
+  .table-wrap.fit table{table-layout:fixed;width:100%}
+  .table-wrap.fit th,.table-wrap.fit td{min-width:0;width:auto}
+  .table-wrap.fit td.rownum{min-width:60px;width:60px;max-width:60px}
+  .table-wrap.fit input.cell{min-width:0;width:100%}
+  .table-wrap.fit .celltext{overflow-wrap:anywhere}
   .segmented{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
   .segmented button{background:var(--panel2);color:var(--muted);border:0;padding:7px 14px;font-size:12px;cursor:pointer}
   .segmented button+button{border-left:1px solid var(--border)}
@@ -70,7 +82,7 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="wrap">
   <a class="back" href="../index.html">← 返回工具箱</a>
   <h1>CSV 预览与编辑</h1>
   <p class="sub">纯文本 CSV 的轻量查看与编辑（预览 / 编辑、加行、加列、改单元格、随时下载）。无后端、无依赖，数据只在浏览器本地处理。</p>
@@ -111,6 +123,15 @@
         <button type="button" class="btn ghost" id="resetBtn">重新开始</button>
       </div>
       <div class="status" id="status"></div>
+      <div class="row view-row">
+        <div class="field">
+          <label for="maxWidth">内容最大宽度（px）</label>
+          <input type="number" id="maxWidth" min="600" max="4000" step="50" value="1200">
+        </div>
+        <label class="check" for="fitToggle"><input type="checkbox" id="fitToggle"> 列宽自适应</label>
+        <button type="button" class="btn ghost" id="fullscreenBtn" aria-pressed="false">⛶ 全窗口</button>
+        <span class="hint">全窗口下按 Esc 可恢复；宽度上限内内容按窗口自适应</span>
+      </div>
     </div>
 
     <div class="panel">
@@ -128,7 +149,7 @@
         <button type="button" class="btn ghost danger" id="deleteRowBtn" title="删除指定行">删除行</button>
         <span class="hint" id="modeHint"></span>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap" id="tableWrap">
         <table id="table"></table>
       </div>
     </div>
@@ -347,6 +368,31 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
+  // 内容区域：全窗口 / 恢复、最大宽度、列宽自适应（预览与编辑都可用）
+  function applyWidth() {
+    var n = parseInt($('maxWidth').value, 10);
+    if (isNaN(n)) n = 1200;
+    n = Math.max(200, Math.min(8000, n));
+    $('wrap').style.maxWidth = n + 'px';
+  }
+
+  function applyFit() {
+    $('tableWrap').className = 'table-wrap' + ($('fitToggle').checked ? ' fit' : '');
+  }
+
+  function setFull(on) {
+    var ws = $('workspace');
+    if (on) {
+      ws.classList.add('full-window');
+      document.body.classList.add('full-window-active');
+    } else {
+      ws.classList.remove('full-window');
+      document.body.classList.remove('full-window-active');
+    }
+    $('fullscreenBtn').textContent = on ? '⛶ 恢复窗口' : '⛶ 全窗口';
+    $('fullscreenBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
   function openWorkspace(nextMode) {
     $('start').hidden = true;
     $('workspace').hidden = false;
@@ -389,6 +435,7 @@
   }
 
   function reset() {
+    setFull(false);
     $('workspace').hidden = true;
     $('start').hidden = false;
     $('fileInput').value = '';
@@ -440,6 +487,14 @@
     render();
   });
   $('positionInput').addEventListener('input', render);
+  $('maxWidth').addEventListener('input', applyWidth);
+  $('fitToggle').addEventListener('change', applyFit);
+  $('fullscreenBtn').addEventListener('click', function () {
+    setFull(!$('workspace').classList.contains('full-window'));
+  });
+  document.body.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('workspace').classList.contains('full-window')) setFull(false);
+  });
 
   $('table').addEventListener('input', function (e) {
     var target = e.target;
@@ -543,6 +598,9 @@
   drop.addEventListener('drop', function (e) {
     if (e.dataTransfer && e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
   });
+
+  applyWidth();
+  applyFit();
 })();
 </script>
 </body>
