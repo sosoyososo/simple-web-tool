@@ -260,8 +260,10 @@
   }
 
   function downloadName() {
-    var typed = $('fileName').value.trim();
-    if (source === 'upload') return typed || 'data.csv';
+    var raw = $('fileName').value;
+    // 上传文件的名字原样保留（不 trim、不补扩展名）
+    if (source === 'upload') return raw.trim() ? raw : 'data.csv';
+    var typed = raw.trim();
     if (!typed) return 'data.csv';
     return /\.[a-z0-9]+$/i.test(typed) ? typed : typed + '.csv';
   }
