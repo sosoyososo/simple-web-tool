@@ -58,6 +58,11 @@
   .table-wrap.fit td.rownum{min-width:60px;width:60px;max-width:60px}
   .table-wrap.fit input.cell{min-width:0;width:100%}
   .table-wrap.fit .celltext{overflow-wrap:anywhere}
+  #maxHeight{width:92px}
+  #preset{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 8px;font-size:12px}
+  .content-box{position:relative;max-width:100%}
+  .resize-handle{position:absolute;right:3px;bottom:3px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--panel2);border:1px solid var(--border);border-radius:4px;cursor:nwse-resize;user-select:none;font-size:12px;z-index:3}
+  .resize-handle:hover{color:var(--accent);border-color:var(--accent)}
   .segmented{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
   .segmented button{background:var(--panel2);color:var(--muted);border:0;padding:7px 14px;font-size:12px;cursor:pointer}
   .segmented button+button{border-left:1px solid var(--border)}
@@ -125,12 +130,32 @@
       <div class="status" id="status"></div>
       <div class="row view-row">
         <div class="field">
-          <label for="maxWidth">内容最大宽度（px）</label>
+          <label for="maxWidth">最大宽度（px）</label>
           <input type="number" id="maxWidth" min="600" max="4000" step="50" value="1200">
         </div>
-        <label class="check" for="fitToggle"><input type="checkbox" id="fitToggle"> 列宽自适应</label>
+        <div class="field">
+          <label for="maxHeight">最大高度（px）</label>
+          <input type="number" id="maxHeight" min="200" max="4000" step="50" value="600">
+        </div>
+        <label class="check" for="fitToggle"><input type="checkbox" id="fitToggle"> 宽度自适应</label>
+        <label class="check" for="heightFit"><input type="checkbox" id="heightFit" checked> 高度自适应</label>
+        <div class="field">
+          <label for="preset">一键自适应预设</label>
+          <select id="preset">
+            <option value="custom">自定义</option>
+            <option value="window">适应窗口</option>
+            <option value="w800">最大宽度 800</option>
+            <option value="w1200">最大宽度 1200</option>
+            <option value="w1600">最大宽度 1600</option>
+            <option value="h400">最大高度 400</option>
+            <option value="h600">最大高度 600</option>
+            <option value="h900">最大高度 900</option>
+            <option value="b1200">宽 1200 × 高 600</option>
+            <option value="b1600">宽 1600 × 高 900</option>
+          </select>
+        </div>
         <button type="button" class="btn ghost" id="fullscreenBtn" aria-pressed="false" title="放大到全窗口 / 恢复（Esc）">⛶ 全窗口</button>
-        <span class="hint">全窗口下按 Esc 可恢复；宽度上限内内容按窗口自适应</span>
+        <span class="hint">全窗口按 Esc 恢复；拖右下角 ⇲ 可调整宽 / 高并退出自适应</span>
       </div>
     </div>
 
@@ -149,11 +174,14 @@
         <button type="button" class="btn ghost danger" id="deleteRowBtn" title="删除指定行">删除行</button>
         <span class="hint" id="modeHint"></span>
       </div>
-      <div class="table-wrap" id="tableWrap">
-        <table id="table"></table>
+      <div class="content-box" id="contentBox">
+        <div class="table-wrap" id="tableWrap">
+          <table id="table"></table>
+        </div>
+        <span class="resize-handle" id="resizeHandle" title="拖动调整宽高（退出自适应模式）">⇲</span>
       </div>
     </div>
-    <p class="note">「⛶ 全窗口」把内容区放大到整个窗口再恢复（或按 Esc），编辑与只读都支持；「内容最大宽度」设上限，「列宽自适应」在上限内按窗口宽度压缩列宽。编辑模式下点列头或行号（也可填「位置」序号）指定位置，再插入 / 删除行或列；拖动 ⠿ 手柄可调整行、列顺序。逗号分隔、双引号转义的纯文本 CSV；单元格里可以包含逗号、引号与换行。第一行为列名。不做公式、样式、排序筛选、多工作表或 xlsx 等格式。</p>
+    <p class="note">「⛶ 全窗口」把内容区放大到整个窗口再恢复（或按 Esc），编辑与只读都支持。「最大宽度 / 最大高度」设上限，「宽度自适应 / 高度自适应」在上限内随窗口与内容自适应；「一键自适应预设」可快速选某个宽高上限（含适应窗口）。拖右下角 ⇲ 可手动调整宽高并自动退出自适应。编辑模式下点列头或行号（也可填「位置」序号）指定位置，再插入 / 删除行或列；拖动 ⠿ 手柄可调整行、列顺序。逗号分隔、双引号转义的纯文本 CSV；单元格里可以包含逗号、引号与换行。第一行为列名。不做公式、样式、排序筛选、多工作表或 xlsx 等格式。</p>
   </section>
 </div>
 
@@ -368,26 +396,80 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
-  // 内容区域：全窗口 / 恢复、最大宽度、列宽自适应（预览与编辑都可用）
+  // 内容区域：全窗口 / 恢复、宽高上限、宽高自适应、一键预设、拖动调整（预览与编辑都可用）
   function applyWidth() {
     var n = parseInt($('maxWidth').value, 10);
     if (isNaN(n)) n = 1200;
     n = Math.max(200, Math.min(8000, n));
-    $('wrap').style.maxWidth = n + 'px';
+    $('wrap').style.maxWidth = (n + 40) + 'px'; // 预留 .wrap 的左右内边距
   }
 
   function applyFit() {
     $('tableWrap').className = 'table-wrap' + ($('fitToggle').checked ? ' fit' : '');
   }
 
+  function applyHeight() {
+    if ($('workspace').classList.contains('full-window')) return;
+    var n = parseInt($('maxHeight').value, 10);
+    if (isNaN(n)) n = 600;
+    n = Math.max(200, Math.min(4000, n));
+    var box = $('tableWrap');
+    if ($('heightFit').checked) {
+      $('contentBox').style.height = '';
+      box.style.height = 'auto';
+      box.style.maxHeight = n + 'px';
+    } else {
+      box.style.height = n + 'px';
+      box.style.maxHeight = 'none';
+      $('contentBox').style.height = n + 'px';
+    }
+  }
+
+  var PRESETS = {
+    w800: [800, 0], w1200: [1200, 0], w1600: [1600, 0],
+    h400: [0, 400], h600: [0, 600], h900: [0, 900],
+    b1200: [1200, 600], b1600: [1600, 900]
+  };
+
+  function applyPreset() {
+    var key = $('preset').value;
+    if (key === 'custom') return;
+    var w = 0, h = 0;
+    if (key === 'window') {
+      w = Math.max(600, window.innerWidth - 40);
+      h = Math.max(300, window.innerHeight - 260);
+    } else {
+      var pair = PRESETS[key] || [0, 0];
+      w = pair[0]; h = pair[1];
+    }
+    $('contentBox').style.width = '';
+    $('contentBox').style.height = '';
+    if (w) { $('maxWidth').value = w; $('fitToggle').checked = true; }
+    if (h) { $('maxHeight').value = h; $('heightFit').checked = true; }
+    applyWidth(); applyFit(); applyHeight();
+  }
+
+  var savedBoxSize = null;
+
   function setFull(on) {
     var ws = $('workspace');
     if (on) {
+      savedBoxSize = { w: $('contentBox').style.width, h: $('contentBox').style.height };
       ws.classList.add('full-window');
       document.body.classList.add('full-window-active');
+      $('contentBox').style.width = '';
+      $('contentBox').style.height = '';
+      $('tableWrap').style.height = '';
+      $('tableWrap').style.maxHeight = '';
     } else {
       ws.classList.remove('full-window');
       document.body.classList.remove('full-window-active');
+      if (savedBoxSize) {
+        $('contentBox').style.width = savedBoxSize.w;
+        $('contentBox').style.height = savedBoxSize.h;
+        savedBoxSize = null;
+      }
+      applyHeight();
     }
     $('fullscreenBtn').textContent = on ? '⛶ 恢复窗口' : '⛶ 全窗口';
     $('fullscreenBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -487,8 +569,11 @@
     render();
   });
   $('positionInput').addEventListener('input', render);
-  $('maxWidth').addEventListener('input', applyWidth);
-  $('fitToggle').addEventListener('change', applyFit);
+  $('maxWidth').addEventListener('input', function () { $('preset').value = 'custom'; applyWidth(); });
+  $('maxHeight').addEventListener('input', function () { $('preset').value = 'custom'; applyHeight(); });
+  $('fitToggle').addEventListener('change', function () { $('preset').value = 'custom'; applyFit(); });
+  $('heightFit').addEventListener('change', function () { $('preset').value = 'custom'; applyHeight(); });
+  $('preset').addEventListener('change', applyPreset);
   $('fullscreenBtn').addEventListener('click', function () {
     setFull(!$('workspace').classList.contains('full-window'));
   });
@@ -588,6 +673,31 @@
   });
   $('table').addEventListener('dragend', function () { drag = null; clearDrop(); });
 
+  // 拖动右下角 ⇲ 手柄手动调整内容区宽 / 高，并退出宽高自适应
+  var resizing = null;
+  $('resizeHandle').addEventListener('mousedown', function (e) {
+    var box = $('contentBox');
+    var w = parseInt(box.style.width, 10) || box.offsetWidth || 800;
+    var h = parseInt(box.style.height, 10) || box.offsetHeight || 400;
+    resizing = { x: e.clientX || 0, y: e.clientY || 0, w: w, h: h };
+    e.preventDefault();
+  });
+  document.body.addEventListener('mousemove', function (e) {
+    if (!resizing) return;
+    var w = Math.max(320, Math.min(8000, resizing.w + ((e.clientX || 0) - resizing.x)));
+    var h = Math.max(200, Math.min(4000, resizing.h + ((e.clientY || 0) - resizing.y)));
+    $('contentBox').style.width = w + 'px';
+    $('contentBox').style.height = h + 'px';
+    $('tableWrap').style.height = h + 'px';
+    $('maxWidth').value = w;
+    $('maxHeight').value = h;
+    $('fitToggle').checked = false;
+    $('heightFit').checked = false;
+    $('preset').value = 'custom';
+    applyWidth(); applyFit();
+  });
+  document.body.addEventListener('mouseup', function () { resizing = null; });
+
   var drop = $('dropHint');
   ['dragenter', 'dragover'].forEach(function (type) {
     drop.addEventListener(type, function (e) { e.preventDefault(); drop.classList.add('over'); });
@@ -601,6 +711,7 @@
 
   applyWidth();
   applyFit();
+  applyHeight();
 })();
 </script>
 </body>
