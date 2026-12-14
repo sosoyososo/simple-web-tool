@@ -18,6 +18,16 @@ python3 -m http.server 8000
 
 > 直接双击 `index.html` 用 `file://` 打开时，浏览器可能阻止 `tools.json` 的读取，因此推荐用上面的方式启动本地服务。
 
+## 现有工具
+
+| 工具 | 分类 | 说明 |
+| --- | --- | --- |
+| [K 线查看器](tools/ohlcv-viewer.html) | 行情可视化 | 导入 CSV / JSON 行情，查看日线、周线、月线蜡烛图 |
+| [价格概率分布分析](tools/price-probability.html) | 概率统计 | 统计各价位出现天数的占比并多视图展示 |
+| [CSV 预览与编辑](tools/csv-editor.html) | 文件工具 | 新建或上传 CSV，预览 / 编辑切换，增加行、列、修改单元格并随时下载 |
+
+**CSV 预览与编辑**是一个自包含单文件网页：可双击用 `file://` 打开，也可从本入口点击打开。只处理逗号分隔、引号转义的纯文本 CSV（支持单元格内含逗号、引号、换行），不做公式、样式、排序筛选、多工作表或 xlsx。上传的文件下载时保持原文件名不变；新建的文件默认 `data.csv`，文件名可以在页面上修改。所有数据只在浏览器本地处理。
+
 ## 目录结构
 
 ```
@@ -121,6 +131,6 @@ data/               可选的示例 CSV 数据
 
 仓库 About 建议填写：
 
-- Description：`量化工具箱：K 线、价格概率等纯前端网页工具的统一入口`
+- Description：`量化工具箱：K 线、价格概率、CSV 预览与编辑等纯前端网页工具的统一入口`
 - Website：`https://sosoyososo.github.io/simple-web-tool/`
 - Topics：`quant`, `trading`, `kline`, `stock`, `static-site`
