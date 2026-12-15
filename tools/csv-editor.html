@@ -40,29 +40,18 @@
   .divider{width:1px;height:26px;background:var(--border);align-self:center}
   #positionInput{width:82px}
   .head-inner{display:flex;align-items:stretch}
-  .head-inner input.cell{flex:1;min-width:0;width:auto}
+  .head-inner .cell{flex:1;min-width:0;width:auto}
   .drag-handle{flex:none;width:22px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:grab;font-size:13px;user-select:none;border-left:1px solid var(--border)}
   .drag-handle:hover{color:var(--accent)}
   .rownum .drag-handle{width:18px;border-left:0;display:inline-flex;vertical-align:middle}
   th.pos-col,td.pos-row{background:#13201c;color:var(--accent)}
   .drop-target{outline:2px dashed var(--blue);outline-offset:-2px}
   .view-row{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
-  .check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
-  input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px}
-  #maxWidth{width:92px}
+  #cellMode{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 8px;font-size:12px}
+  #cellWidth,#cellHeight,#minColWidth,#maxColWidth,#minRowHeight,#maxRowHeight{width:86px}
   #workspace.full-window{position:fixed;inset:0;z-index:50;margin:0;padding:14px 16px 24px;overflow:auto;background:var(--bg)}
   body.full-window-active{overflow:hidden}
   #workspace.full-window .table-wrap{max-height:none;height:calc(100vh - 260px);min-height:200px}
-  .table-wrap.fit table{table-layout:fixed;width:100%}
-  .table-wrap.fit th,.table-wrap.fit td{min-width:0;width:auto}
-  .table-wrap.fit td.rownum{min-width:60px;width:60px;max-width:60px}
-  .table-wrap.fit input.cell{min-width:0;width:100%}
-  .table-wrap.fit .celltext{overflow-wrap:anywhere}
-  #maxHeight{width:92px}
-  #preset{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 8px;font-size:12px}
-  .content-box{position:relative;max-width:100%}
-  .resize-handle{position:absolute;right:3px;bottom:3px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--panel2);border:1px solid var(--border);border-radius:4px;cursor:nwse-resize;user-select:none;font-size:12px;z-index:3}
-  .resize-handle:hover{color:var(--accent);border-color:var(--accent)}
   .segmented{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
   .segmented button{background:var(--panel2);color:var(--muted);border:0;padding:7px 14px;font-size:12px;cursor:pointer}
   .segmented button+button{border-left:1px solid var(--border)}
@@ -71,23 +60,24 @@
   #editTools{margin-bottom:12px;align-items:center}
   .table-wrap{overflow:auto;max-height:65vh;border:1px solid var(--border);border-radius:8px}
   table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+  table.cell-table th,table.cell-table td{min-width:0}
   th,td{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:0;text-align:left;min-width:120px;vertical-align:middle}
   th:last-child,td:last-child{border-right:0}
   tr:last-child th,tr:last-child td{border-bottom:0}
   thead th{background:var(--panel2);position:sticky;top:0;z-index:1}
   .rownum{min-width:60px;width:60px;max-width:60px;color:var(--muted);text-align:center;font-size:11px;padding:6px 2px;background:var(--panel2);white-space:nowrap}
-  .celltext{display:block;padding:6px 9px;white-space:pre-wrap;word-break:break-word;min-height:30px}
+  .celltext{display:block;padding:6px 9px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;min-height:30px;overflow:auto;box-sizing:border-box}
   .celltext.empty{color:var(--muted)}
   .cellhead{font-weight:600}
-  input.cell{width:100%;min-width:120px;border:0;background:transparent;color:var(--text);padding:6px 9px;font:inherit;border-radius:0}
-  thead input.cell{font-weight:600}
-  input.cell:focus{outline:2px solid var(--accent);outline-offset:-2px;background:#13201c}
+  input.cell,textarea.cell{display:block;width:100%;min-width:0;box-sizing:border-box;border:0;background:transparent;color:var(--text);padding:6px 9px;font:inherit;border-radius:0;resize:none;overflow:auto}
+  thead .cell{font-weight:600}
+  .cell:focus{outline:2px solid var(--accent);outline-offset:-2px;background:#13201c}
   .note{font-size:11px;color:var(--muted);margin:10px 2px 0}
   [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div class="wrap" id="wrap">
+<div class="wrap">
   <a class="back" href="../index.html">← 返回工具箱</a>
   <h1>CSV 预览与编辑</h1>
   <p class="sub">纯文本 CSV 的轻量查看与编辑（预览 / 编辑、加行、加列、改单元格、随时下载）。无后端、无依赖，数据只在浏览器本地处理。</p>
@@ -130,32 +120,24 @@
       <div class="status" id="status"></div>
       <div class="row view-row">
         <div class="field">
-          <label for="maxWidth">最大宽度（px）</label>
-          <input type="number" id="maxWidth" min="600" max="4000" step="50" value="1200">
-        </div>
-        <div class="field">
-          <label for="maxHeight">最大高度（px）</label>
-          <input type="number" id="maxHeight" min="200" max="4000" step="50" value="600">
-        </div>
-        <label class="check" for="fitToggle"><input type="checkbox" id="fitToggle"> 宽度自适应</label>
-        <label class="check" for="heightFit"><input type="checkbox" id="heightFit" checked> 高度自适应</label>
-        <div class="field">
-          <label for="preset">一键自适应预设</label>
-          <select id="preset">
-            <option value="custom">自定义</option>
-            <option value="window">适应窗口</option>
-            <option value="w800">最大宽度 800</option>
-            <option value="w1200">最大宽度 1200</option>
-            <option value="w1600">最大宽度 1600</option>
-            <option value="h400">最大高度 400</option>
-            <option value="h600">最大高度 600</option>
-            <option value="h900">最大高度 900</option>
-            <option value="b1200">宽 1200 × 高 600</option>
-            <option value="b1600">宽 1600 × 高 900</option>
+          <label for="cellMode">单元格尺寸</label>
+          <select id="cellMode">
+            <option value="uniform">等宽等高</option>
+            <option value="content">按内容</option>
           </select>
         </div>
+        <div class="row" id="uniformSizes">
+          <div class="field"><label for="cellWidth">列宽（px）</label><input type="number" id="cellWidth" min="40" max="2000" step="10" value="120"></div>
+          <div class="field"><label for="cellHeight">行高（px）</label><input type="number" id="cellHeight" min="24" max="2000" step="2" value="34"></div>
+        </div>
+        <div class="row" id="contentLimits" hidden>
+          <div class="field"><label for="minColWidth">最小列宽</label><input type="number" id="minColWidth" min="20" max="2000" step="10" value="60"></div>
+          <div class="field"><label for="maxColWidth">最大列宽</label><input type="number" id="maxColWidth" min="20" max="4000" step="10" value="320"></div>
+          <div class="field"><label for="minRowHeight">最小行高</label><input type="number" id="minRowHeight" min="20" max="2000" step="2" value="30"></div>
+          <div class="field"><label for="maxRowHeight">最大行高</label><input type="number" id="maxRowHeight" min="20" max="4000" step="10" value="160"></div>
+        </div>
         <button type="button" class="btn ghost" id="fullscreenBtn" aria-pressed="false" title="放大到全窗口 / 恢复（Esc）">⛶ 全窗口</button>
-        <span class="hint">全窗口按 Esc 恢复；拖右下角 ⇲ 可调整宽 / 高并退出自适应</span>
+        <span class="hint">按内容模式按文字长度与换行估算尺寸，并受最小 / 最大值限制；超出部分在单元格内滚动</span>
       </div>
     </div>
 
@@ -174,14 +156,11 @@
         <button type="button" class="btn ghost danger" id="deleteRowBtn" title="删除指定行">删除行</button>
         <span class="hint" id="modeHint"></span>
       </div>
-      <div class="content-box" id="contentBox">
-        <div class="table-wrap" id="tableWrap">
-          <table id="table"></table>
-        </div>
-        <span class="resize-handle" id="resizeHandle" title="拖动调整宽高（退出自适应模式）">⇲</span>
+      <div class="table-wrap">
+        <table id="table"></table>
       </div>
     </div>
-    <p class="note">「⛶ 全窗口」把内容区放大到整个窗口再恢复（或按 Esc），编辑与只读都支持。「最大宽度 / 最大高度」设上限，「宽度自适应 / 高度自适应」在上限内随窗口与内容自适应；「一键自适应预设」可快速选某个宽高上限（含适应窗口）。拖右下角 ⇲ 可手动调整宽高并自动退出自适应。编辑模式下点列头或行号（也可填「位置」序号）指定位置，再插入 / 删除行或列；拖动 ⠿ 手柄可调整行、列顺序。逗号分隔、双引号转义的纯文本 CSV；单元格里可以包含逗号、引号与换行。第一行为列名。不做公式、样式、排序筛选、多工作表或 xlsx 等格式。</p>
+    <p class="note">「单元格尺寸」可选等宽等高（固定列宽 / 行高）或按内容（按文字长度与换行估算列宽、行高，并受最小 / 最大列宽、行高限制，超长内容在单元格内滚动）；这些尺寸与窗口大小无关。「⛶ 全窗口」把内容区放大到整个窗口再恢复（或按 Esc），编辑与只读都支持。编辑模式下点列头或行号（也可填「位置」序号）指定位置，再插入 / 删除行或列；拖动 ⠿ 手柄可调整行、列顺序。逗号分隔、双引号转义的纯文本 CSV；单元格里可以包含逗号、引号与换行。第一行为列名。不做公式、样式、排序筛选、多工作表或 xlsx 等格式。</p>
   </section>
 </div>
 
@@ -267,11 +246,115 @@
     return isNaN(n) || n < 1 ? 1 : n;
   }
 
-  function textCell(tag, text, isHead, column) {
+  // 单元格尺寸：等宽等高，或按内容估算并用最小 / 最大值约束（与窗口大小无关）
+  function clampInt(value, lo, hi, fallback) {
+    var n = parseInt(value, 10);
+    if (isNaN(n)) n = fallback;
+    return Math.max(lo, Math.min(hi, n));
+  }
+
+  function cellSizing() {
+    var s = {
+      mode: $('cellMode').value === 'content' ? 'content' : 'uniform',
+      colW: clampInt($('cellWidth').value, 40, 2000, 120),
+      rowH: clampInt($('cellHeight').value, 24, 2000, 34),
+      minW: clampInt($('minColWidth').value, 20, 4000, 60),
+      maxW: clampInt($('maxColWidth').value, 20, 4000, 320),
+      minH: clampInt($('minRowHeight').value, 20, 4000, 30),
+      maxH: clampInt($('maxRowHeight').value, 20, 4000, 160)
+    };
+    if (s.maxW < s.minW) s.maxW = s.minW;
+    if (s.maxH < s.minH) s.maxH = s.minH;
+    return s;
+  }
+
+  function textUnits(text) {
+    var units = 0;
+    for (var i = 0; i < text.length; i++) units += text.charCodeAt(i) > 0x2e7f ? 2 : 1;
+    return units;
+  }
+
+  function measureWidth(text, s) {
+    var max = 0;
+    (text || '').split(/\r\n|\r|\n/).forEach(function (line) {
+      max = Math.max(max, textUnits(line));
+    });
+    return Math.max(s.minW, Math.min(s.maxW, max * 7 + 22));
+  }
+
+  function wrappedLines(text, width) {
+    var per = Math.max(1, Math.floor((width - 20) / 7));
+    var lines = 0;
+    (text || '').split(/\r\n|\r|\n/).forEach(function (line) {
+      lines += Math.max(1, Math.ceil(textUnits(line) / per));
+    });
+    return Math.max(1, lines);
+  }
+
+  function measureHeight(text, width, s) {
+    return Math.max(s.minH, Math.min(s.maxH, wrappedLines(text, width) * 18 + 12));
+  }
+
+  function tableGeometry(s, cols) {
+    var widths = [], heights = [], total = 60;
+    for (var c = 0; c < cols; c++) {
+      var w = s.mode === 'uniform' ? s.colW : s.minW;
+      if (s.mode === 'content') {
+        for (var k = 0; k < rows.length; k++) w = Math.max(w, measureWidth(rows[k][c] || '', s));
+      }
+      widths[c] = w; total += w;
+    }
+    for (var r = 0; r < rows.length; r++) {
+      var h = s.mode === 'uniform' ? s.rowH : s.minH;
+      if (s.mode === 'content') {
+        for (var j = 0; j < cols; j++) h = Math.max(h, measureHeight(rows[r][j] || '', widths[j], s));
+      }
+      heights[r] = h;
+    }
+    return { widths: widths, heights: heights, total: total };
+  }
+
+  function updateCellControls() {
+    var content = $('cellMode').value === 'content';
+    $('uniformSizes').hidden = content;
+    $('contentLimits').hidden = !content;
+  }
+
+  // 输入时只更新已有元素的尺寸，不重建 DOM，避免打断输入焦点
+  function refreshGeometry() {
+    var table = $('table');
+    var geo = tableGeometry(cellSizing(), columnCount());
+    var colgroup = table.children[0];
+    for (var c = 0; c < geo.widths.length; c++) {
+      if (colgroup.children[c + 1]) colgroup.children[c + 1].style.width = geo.widths[c] + 'px';
+    }
+    table.style.width = geo.total + 'px';
+    var rowsNodes = [];
+    if (table.children[1]) rowsNodes.push(table.children[1].children[0]);
+    if (table.children[2]) {
+      for (var i = 0; i < table.children[2].children.length; i++) rowsNodes.push(table.children[2].children[i]);
+    }
+    rowsNodes.forEach(function (tr, r) {
+      if (!tr || geo.heights[r] === undefined) return;
+      var h = geo.heights[r] + 'px';
+      tr.style.height = h;
+      for (var j = 0; j < tr.children.length; j++) {
+        var cell = tr.children[j];
+        cell.style.height = h;
+        if (j === 0) continue;
+        var inner = cell.children[0];
+        if (inner && inner.className === 'head-inner') inner = inner.children[0];
+        if (inner) inner.style.height = h;
+      }
+    });
+  }
+
+  function textCell(tag, text, isHead, column, height) {
     var node = document.createElement(tag);
     var span = document.createElement('span');
     span.className = 'celltext' + (text === '' ? ' empty' : '') + (isHead ? ' cellhead' : '');
     span.textContent = text === '' ? (isHead ? '第 ' + (column + 1) + ' 列' : '（空）') : text;
+    span.style.height = height + 'px';
     node.appendChild(span);
     return node;
   }
@@ -286,7 +369,7 @@
     return h;
   }
 
-  function inputCell(r, c) {
+  function inputCell(r, c, sizing, height) {
     var isHead = r === 0;
     var cell = document.createElement(isHead ? 'th' : 'td');
     cell.setAttribute('data-drop-col', c);
@@ -297,11 +380,12 @@
       cell.setAttribute('data-drop-row', r);
       cell.setAttribute('data-pos-row', r);
     }
-    var input = document.createElement('input');
-    input.type = 'text';
+    var input = document.createElement(sizing.mode === 'content' ? 'textarea' : 'input');
+    if (sizing.mode !== 'content') input.type = 'text';
     input.className = 'cell';
     input.value = rows[r][c] || '';
     input.placeholder = isHead ? '列名' : '';
+    input.style.height = height + 'px';
     input.setAttribute('data-r', r);
     input.setAttribute('data-c', c);
     input.setAttribute('aria-label', (isHead ? '列名' : '第 ' + r + ' 行') + '，第 ' + (c + 1) + ' 列');
@@ -323,15 +407,33 @@
     var cols = columnCount();
     var header = rows[0] || [];
     var editing = mode === 'edit';
+    var sizing = cellSizing();
+    var geo = tableGeometry(sizing, cols);
+
+    table.className = 'cell-table';
+    table.style.tableLayout = 'fixed';
+    table.style.width = geo.total + 'px';
+    var colgroup = document.createElement('colgroup');
+    var first = document.createElement('col');
+    first.style.width = '60px';
+    colgroup.appendChild(first);
+    geo.widths.forEach(function (w) {
+      var col = document.createElement('col');
+      col.style.width = w + 'px';
+      colgroup.appendChild(col);
+    });
+    table.appendChild(colgroup);
+
     var thead = document.createElement('thead');
     var headRow = document.createElement('tr');
     var corner = document.createElement('th');
     corner.className = 'rownum';
     corner.textContent = '#';
+    corner.style.height = geo.heights[0] + 'px';
     headRow.appendChild(corner);
     for (var c = 0; c < cols; c++) {
-      if (editing) headRow.appendChild(inputCell(0, c));
-      else headRow.appendChild(textCell('th', header[c] || '', true, c));
+      if (editing) headRow.appendChild(inputCell(0, c, sizing, geo.heights[0]));
+      else headRow.appendChild(textCell('th', header[c] || '', true, c, geo.heights[0]));
     }
     thead.appendChild(headRow);
     table.appendChild(thead);
@@ -341,6 +443,7 @@
       var tr = document.createElement('tr');
       var num = document.createElement('td');
       num.className = 'rownum' + (editing && r === positionValue() ? ' pos-row' : '');
+      num.style.height = geo.heights[r] + 'px';
       if (editing) {
         num.setAttribute('data-drop-row', r);
         num.setAttribute('data-pos-row', r);
@@ -353,8 +456,8 @@
       }
       tr.appendChild(num);
       for (var j = 0; j < cols; j++) {
-        if (editing) tr.appendChild(inputCell(r, j));
-        else tr.appendChild(textCell('td', rows[r][j] || '', false, j));
+        if (editing) tr.appendChild(inputCell(r, j, sizing, geo.heights[r]));
+        else tr.appendChild(textCell('td', rows[r][j] || '', false, j, geo.heights[r]));
       }
       tbody.appendChild(tr);
     }
@@ -396,80 +499,15 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
-  // 内容区域：全窗口 / 恢复、宽高上限、宽高自适应、一键预设、拖动调整（预览与编辑都可用）
-  function applyWidth() {
-    var n = parseInt($('maxWidth').value, 10);
-    if (isNaN(n)) n = 1200;
-    n = Math.max(200, Math.min(8000, n));
-    $('wrap').style.maxWidth = (n + 40) + 'px'; // 预留 .wrap 的左右内边距
-  }
-
-  function applyFit() {
-    $('tableWrap').className = 'table-wrap' + ($('fitToggle').checked ? ' fit' : '');
-  }
-
-  function applyHeight() {
-    if ($('workspace').classList.contains('full-window')) return;
-    var n = parseInt($('maxHeight').value, 10);
-    if (isNaN(n)) n = 600;
-    n = Math.max(200, Math.min(4000, n));
-    var box = $('tableWrap');
-    if ($('heightFit').checked) {
-      $('contentBox').style.height = '';
-      box.style.height = 'auto';
-      box.style.maxHeight = n + 'px';
-    } else {
-      box.style.height = n + 'px';
-      box.style.maxHeight = 'none';
-      $('contentBox').style.height = n + 'px';
-    }
-  }
-
-  var PRESETS = {
-    w800: [800, 0], w1200: [1200, 0], w1600: [1600, 0],
-    h400: [0, 400], h600: [0, 600], h900: [0, 900],
-    b1200: [1200, 600], b1600: [1600, 900]
-  };
-
-  function applyPreset() {
-    var key = $('preset').value;
-    if (key === 'custom') return;
-    var w = 0, h = 0;
-    if (key === 'window') {
-      w = Math.max(600, window.innerWidth - 40);
-      h = Math.max(300, window.innerHeight - 260);
-    } else {
-      var pair = PRESETS[key] || [0, 0];
-      w = pair[0]; h = pair[1];
-    }
-    $('contentBox').style.width = '';
-    $('contentBox').style.height = '';
-    if (w) { $('maxWidth').value = w; $('fitToggle').checked = true; }
-    if (h) { $('maxHeight').value = h; $('heightFit').checked = true; }
-    applyWidth(); applyFit(); applyHeight();
-  }
-
-  var savedBoxSize = null;
-
+  // 全窗口 / 恢复（预览与编辑都可用）
   function setFull(on) {
     var ws = $('workspace');
     if (on) {
-      savedBoxSize = { w: $('contentBox').style.width, h: $('contentBox').style.height };
       ws.classList.add('full-window');
       document.body.classList.add('full-window-active');
-      $('contentBox').style.width = '';
-      $('contentBox').style.height = '';
-      $('tableWrap').style.height = '';
-      $('tableWrap').style.maxHeight = '';
     } else {
       ws.classList.remove('full-window');
       document.body.classList.remove('full-window-active');
-      if (savedBoxSize) {
-        $('contentBox').style.width = savedBoxSize.w;
-        $('contentBox').style.height = savedBoxSize.h;
-        savedBoxSize = null;
-      }
-      applyHeight();
     }
     $('fullscreenBtn').textContent = on ? '⛶ 恢复窗口' : '⛶ 全窗口';
     $('fullscreenBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -569,11 +607,10 @@
     render();
   });
   $('positionInput').addEventListener('input', render);
-  $('maxWidth').addEventListener('input', function () { $('preset').value = 'custom'; applyWidth(); });
-  $('maxHeight').addEventListener('input', function () { $('preset').value = 'custom'; applyHeight(); });
-  $('fitToggle').addEventListener('change', function () { $('preset').value = 'custom'; applyFit(); });
-  $('heightFit').addEventListener('change', function () { $('preset').value = 'custom'; applyHeight(); });
-  $('preset').addEventListener('change', applyPreset);
+  $('cellMode').addEventListener('change', function () { updateCellControls(); render(); });
+  ['cellWidth','cellHeight','minColWidth','maxColWidth','minRowHeight','maxRowHeight'].forEach(function (id) {
+    $(id).addEventListener('input', render);
+  });
   $('fullscreenBtn').addEventListener('click', function () {
     setFull(!$('workspace').classList.contains('full-window'));
   });
@@ -585,6 +622,7 @@
     var target = e.target;
     if (!target || target.className !== 'cell') return;
     setCell(Number(target.getAttribute('data-r')), Number(target.getAttribute('data-c')), target.value);
+    if ($('cellMode').value === 'content') refreshGeometry();
   });
 
   // 点击列头 / 单元格选中位置；只改序号，不重绘表格以免打断输入焦点
@@ -673,31 +711,6 @@
   });
   $('table').addEventListener('dragend', function () { drag = null; clearDrop(); });
 
-  // 拖动右下角 ⇲ 手柄手动调整内容区宽 / 高，并退出宽高自适应
-  var resizing = null;
-  $('resizeHandle').addEventListener('mousedown', function (e) {
-    var box = $('contentBox');
-    var w = parseInt(box.style.width, 10) || box.offsetWidth || 800;
-    var h = parseInt(box.style.height, 10) || box.offsetHeight || 400;
-    resizing = { x: e.clientX || 0, y: e.clientY || 0, w: w, h: h };
-    e.preventDefault();
-  });
-  document.body.addEventListener('mousemove', function (e) {
-    if (!resizing) return;
-    var w = Math.max(320, Math.min(8000, resizing.w + ((e.clientX || 0) - resizing.x)));
-    var h = Math.max(200, Math.min(4000, resizing.h + ((e.clientY || 0) - resizing.y)));
-    $('contentBox').style.width = w + 'px';
-    $('contentBox').style.height = h + 'px';
-    $('tableWrap').style.height = h + 'px';
-    $('maxWidth').value = w;
-    $('maxHeight').value = h;
-    $('fitToggle').checked = false;
-    $('heightFit').checked = false;
-    $('preset').value = 'custom';
-    applyWidth(); applyFit();
-  });
-  document.body.addEventListener('mouseup', function () { resizing = null; });
-
   var drop = $('dropHint');
   ['dragenter', 'dragover'].forEach(function (type) {
     drop.addEventListener(type, function (e) { e.preventDefault(); drop.classList.add('over'); });
@@ -709,9 +722,7 @@
     if (e.dataTransfer && e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
   });
 
-  applyWidth();
-  applyFit();
-  applyHeight();
+  updateCellControls();
 })();
 </script>
 </body>
