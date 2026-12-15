@@ -49,9 +49,21 @@
   .view-row{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
   #cellMode{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 8px;font-size:12px}
   #cellWidth,#cellHeight,#minColWidth,#maxColWidth,#minRowHeight,#maxRowHeight{width:86px}
-  #workspace.full-window{position:fixed;inset:0;z-index:50;margin:0;padding:14px 16px 24px;overflow:auto;background:var(--bg)}
+  #workspace.full-window{position:fixed;inset:0;z-index:50;margin:0;padding:10px 12px 12px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;gap:8px}
   body.full-window-active{overflow:hidden}
-  #workspace.full-window .table-wrap{max-height:none;height:calc(100vh - 260px);min-height:200px}
+  body.full-window-active .back,body.full-window-active h1,body.full-window-active .sub{display:none}
+  body.full-window-active .wrap{max-width:none;padding:0}
+  #workspace.full-window .panel{margin-bottom:0;padding:10px 12px}
+  #workspace.full-window .view-row{margin-top:8px;padding-top:8px}
+  #workspace.full-window .note{display:none}
+  #workspace.full-window .table-wrap{max-height:none;flex:1 1 auto;min-height:120px;height:auto}
+  #workspace.full-window #tablePanel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  #workspace.full-window #tablePanel .table-wrap{flex:1 1 auto}
+  #fsBar{display:none}
+  #workspace.full-window #fsBar{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+  #fsTitle{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #fsMeta{font-size:11px;color:var(--muted);white-space:nowrap}
+  .fs-exit{margin-left:auto}
   .segmented{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
   .segmented button{background:var(--panel2);color:var(--muted);border:0;padding:7px 14px;font-size:12px;cursor:pointer}
   .segmented button+button{border-left:1px solid var(--border)}
@@ -100,6 +112,12 @@
   </section>
 
   <section id="workspace" hidden>
+    <div id="fsBar">
+      <span id="fsTitle">CSV 预览与编辑</span>
+      <span id="fsMeta"></span>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost fs-exit" id="fsExitBtn" title="退出全屏（Esc）">退出全屏</button>
+    </div>
     <div class="panel">
       <div class="row">
         <div class="field">
@@ -141,7 +159,7 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" id="tablePanel">
       <div class="row" id="editTools">
         <button type="button" class="btn ghost" id="addColBtn">＋ 增加列</button>
         <button type="button" class="btn ghost" id="addRowBtn">＋ 增加行</button>
@@ -160,7 +178,7 @@
         <table id="table"></table>
       </div>
     </div>
-    <p class="note">「单元格尺寸」可选等宽等高（固定列宽 / 行高）或按内容（按文字长度与换行估算列宽、行高，并受最小 / 最大列宽、行高限制，超长内容在单元格内滚动）；这些尺寸与窗口大小无关。「⛶ 全窗口」把内容区放大到整个窗口再恢复（或按 Esc），编辑与只读都支持。编辑模式下点列头或行号（也可填「位置」序号）指定位置，再插入 / 删除行或列；拖动 ⠿ 手柄可调整行、列顺序。逗号分隔、双引号转义的纯文本 CSV；单元格里可以包含逗号、引号与换行。第一行为列名。不做公式、样式、排序筛选、多工作表或 xlsx 等格式。</p>
+    <p class="note">「单元格尺寸」可选等宽等高（固定列宽 / 行高）或按内容（按文字长度与换行估算列宽、行高，并受最小 / 最大列宽、行高限制，超长内容在单元格内滚动）；这些尺寸与窗口大小无关。「⛶ 全窗口」进入沉浸式全屏（优先浏览器全屏，隐藏页面头部，表格区铺满屏幕），可用「退出全屏」或 Esc 恢复，编辑与只读都支持。编辑模式下点列头或行号（也可填「位置」序号）指定位置，再插入 / 删除行或列；拖动 ⠿ 手柄可调整行、列顺序。逗号分隔、双引号转义的纯文本 CSV；单元格里可以包含逗号、引号与换行。第一行为列名。不做公式、样式、排序筛选、多工作表或 xlsx 等格式。</p>
   </section>
 </div>
 
@@ -471,6 +489,7 @@
       : '预览模式：只读查看；点「编辑」后即可修改。';
     $('status').textContent = '共 ' + Math.max(0, rows.length - 1) + ' 行数据 · ' + cols + ' 列 · ' +
       (editing ? '编辑中' : '预览（只读）') + ' · 来源：' + (source === 'upload' ? '上传文件' : '新建');
+    $('fsMeta').textContent = ($('fileName').value.trim() || 'data.csv') + ' · ' + (editing ? '编辑中' : '预览（只读）') + ' · ' + Math.max(0, rows.length - 1) + ' 行 × ' + cols + ' 列';
   }
 
   function switchMode(next) {
@@ -499,8 +518,30 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
-  // 全窗口 / 恢复（预览与编辑都可用）
-  function setFull(on) {
+  // 全窗口 / 恢复（预览与编辑都可用）：优先进入浏览器全屏，失败则退回页面内全屏覆盖
+  function isNativeFull() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+  }
+
+  function requestNativeFull(el) {
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (!fn) return;
+    try {
+      var p = fn.call(el);
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (e) {}
+  }
+
+  function exitNativeFull() {
+    var fn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (!fn || !isNativeFull()) return;
+    try {
+      var p = fn.call(document);
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (e) {}
+  }
+
+  function syncFullUI(on) {
     var ws = $('workspace');
     if (on) {
       ws.classList.add('full-window');
@@ -511,6 +552,22 @@
     }
     $('fullscreenBtn').textContent = on ? '⛶ 恢复窗口' : '⛶ 全窗口';
     $('fullscreenBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('fsMeta').textContent = on ? ($('fileName').value.trim() || 'data.csv') : '';
+  }
+
+  function setFull(on) {
+    var ws = $('workspace');
+    syncFullUI(on);
+    if (on) requestNativeFull(ws);
+    else exitNativeFull();
+  }
+
+  function handleFullscreenChange() {
+    var ws = $('workspace');
+    var nativeOn = isNativeFull();
+    if (nativeOn) { syncFullUI(true); return; }
+    // 浏览器退出全屏（如 Esc）时同步关闭沉浸模式
+    if (ws.classList.contains('full-window')) syncFullUI(false);
   }
 
   function openWorkspace(nextMode) {
@@ -614,8 +671,12 @@
   $('fullscreenBtn').addEventListener('click', function () {
     setFull(!$('workspace').classList.contains('full-window'));
   });
+  $('fsExitBtn').addEventListener('click', function () { setFull(false); });
   document.body.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && $('workspace').classList.contains('full-window')) setFull(false);
+    if (e.key === 'Escape' && $('workspace').classList.contains('full-window') && !isNativeFull()) setFull(false);
+  });
+  ['fullscreenchange', 'webkitfullscreenchange', 'msfullscreenchange'].forEach(function (evt) {
+    document.addEventListener(evt, handleFullscreenChange);
   });
 
   $('table').addEventListener('input', function (e) {
