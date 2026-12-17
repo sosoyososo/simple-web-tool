@@ -178,7 +178,7 @@
         <table id="table"></table>
       </div>
     </div>
-    <p class="note">「单元格尺寸」可选等宽等高（固定列宽 / 行高）或按内容（按文字长度与换行估算列宽、行高，并受最小 / 最大列宽、行高限制，超长内容在单元格内滚动）；这些尺寸与窗口大小无关。「⛶ 全窗口」进入沉浸式全屏（优先浏览器全屏，隐藏页面头部，表格区铺满屏幕），可用「退出全屏」或 Esc 恢复，编辑与只读都支持。编辑模式下点列头或行号（也可填「位置」序号）指定位置，再插入 / 删除行或列；拖动 ⠿ 手柄可调整行、列顺序。逗号分隔、双引号转义的纯文本 CSV；单元格里可以包含逗号、引号与换行。第一行为列名。不做公式、样式、排序筛选、多工作表或 xlsx 等格式。</p>
+    <p class="note">「单元格尺寸」可选等宽等高（固定列宽 / 行高）或按内容（按文字长度与换行估算列宽、行高，并受最小 / 最大列宽、行高限制，超长内容在单元格内滚动）；这些尺寸与窗口大小无关。「⛶ 全窗口」进入沉浸式全屏（优先浏览器全屏，隐藏页面头部，表格区铺满屏幕），可用「退出全屏」或 Esc 恢复，编辑与只读都支持。当前内容会自动保存在本机浏览器（localStorage），刷新后可继续，直到点「重新开始」。编辑模式下点列头或行号（也可填「位置」序号）指定位置，再插入 / 删除行或列；拖动 ⠿ 手柄可调整行、列顺序。逗号分隔、双引号转义的纯文本 CSV；单元格里可以包含逗号、引号与换行。第一行为列名。不做公式、样式、排序筛选、多工作表或 xlsx 等格式。</p>
   </section>
 </div>
 
@@ -193,6 +193,7 @@
   var lineBreak = '\n';
   var trailingNewline = true;
   var hadBOM = false;
+  var STORAGE_KEY = 'csv-editor-state-v1';
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -518,6 +519,61 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
+  function saveState() {
+    try {
+      var state = {
+        v: 1,
+        rows: rows,
+        mode: mode,
+        source: source,
+        fileName: $('fileName').value,
+        lineBreak: lineBreak,
+        trailingNewline: trailingNewline,
+        hadBOM: hadBOM,
+        cellMode: $('cellMode').value,
+        cellWidth: $('cellWidth').value,
+        cellHeight: $('cellHeight').value,
+        minColWidth: $('minColWidth').value,
+        maxColWidth: $('maxColWidth').value,
+        minRowHeight: $('minRowHeight').value,
+        maxRowHeight: $('maxRowHeight').value
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) { /* 忽略存储失败（隐私模式/容量限制） */ }
+  }
+
+  function clearSavedState() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  }
+
+  function loadSavedState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      var s = JSON.parse(raw);
+      if (!s || s.v !== 1 || !Array.isArray(s.rows) || !s.rows.length) return false;
+      rows = s.rows.map(function (row) {
+        return Array.isArray(row) ? row.map(function (v) { return String(v == null ? '' : v); }) : [''];
+      });
+      mode = s.mode === 'edit' ? 'edit' : 'preview';
+      source = s.source === 'upload' ? 'upload' : 'new';
+      lineBreak = s.lineBreak === '\r\n' ? '\r\n' : '\n';
+      trailingNewline = !!s.trailingNewline;
+      hadBOM = !!s.hadBOM;
+      $('fileName').value = typeof s.fileName === 'string' && s.fileName ? s.fileName : (source === 'upload' ? 'data.csv' : 'data.csv');
+      if (s.cellMode === 'content' || s.cellMode === 'uniform') $('cellMode').value = s.cellMode;
+      ['cellWidth','cellHeight','minColWidth','maxColWidth','minRowHeight','maxRowHeight'].forEach(function (k) {
+        if (s[k] !== undefined && s[k] !== null && s[k] !== '') $(k).value = String(s[k]);
+      });
+      updateCellControls();
+      openWorkspace(mode);
+      $('status').textContent += ' · 已从本地恢复（点“重新开始”可清空）';
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // 全窗口 / 恢复（预览与编辑都可用）：优先进入浏览器全屏，失败则退回页面内全屏覆盖
   function isNativeFull() {
     return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
@@ -585,6 +641,7 @@
     $('fileName').value = 'data.csv';
     $('startErr').textContent = '';
     openWorkspace('edit');
+    saveState();
   }
 
   function loadFile(file) {
@@ -603,6 +660,7 @@
         source = 'upload';
         $('fileName').value = file.name; // 上传文件名原样保留
         openWorkspace('preview');
+        saveState();
       } catch (e) {
         $('startErr').textContent = '读取失败：' + e.message;
       }
@@ -612,6 +670,7 @@
   }
 
   function reset() {
+    clearSavedState();
     setFull(false);
     $('workspace').hidden = true;
     $('start').hidden = false;
@@ -622,19 +681,22 @@
 
   $('newBtn').addEventListener('click', createNew);
   $('fileInput').addEventListener('change', function (e) { loadFile(e.target.files[0]); });
-  $('previewBtn').addEventListener('click', function () { switchMode('preview'); });
-  $('editBtn').addEventListener('click', function () { switchMode('edit'); });
+  $('previewBtn').addEventListener('click', function () { switchMode('preview'); saveState(); });
+  $('editBtn').addEventListener('click', function () { switchMode('edit'); saveState(); });
   $('downloadBtn').addEventListener('click', download);
   $('resetBtn').addEventListener('click', reset);
+  $('fileName').addEventListener('input', saveState);
 
   $('addColBtn').addEventListener('click', function () {
     var cols = columnCount() + 1;
     rows.forEach(function (row) { while (row.length < cols) row.push(''); });
     render();
+    saveState();
   });
   $('addRowBtn').addEventListener('click', function () {
     rows.push(blankRow(columnCount()));
     render();
+    saveState();
   });
 
   // 指定位置插入 / 删除：位置序号 1 起算，列指第 N 列，行指第 N 条数据行。
@@ -643,6 +705,7 @@
     var at = Math.min(positionValue(), columnCount() + 1) - 1;
     rows.forEach(function (row) { row.splice(at, 0, ''); });
     render();
+    saveState();
   });
   $('deleteColBtn').addEventListener('click', function () {
     padRows();
@@ -651,22 +714,25 @@
     rows.forEach(function (row) { row.splice(at, 1); });
     padRows();
     render();
+    saveState();
   });
   $('insertRowBtn').addEventListener('click', function () {
     var at = Math.min(positionValue(), rows.length);
     rows.splice(at, 0, blankRow(columnCount()));
     render();
+    saveState();
   });
   $('deleteRowBtn').addEventListener('click', function () {
     var at = positionValue();
     if (at >= rows.length) return;
     rows.splice(at, 1);
     render();
+    saveState();
   });
   $('positionInput').addEventListener('input', render);
-  $('cellMode').addEventListener('change', function () { updateCellControls(); render(); });
+  $('cellMode').addEventListener('change', function () { updateCellControls(); render(); saveState(); });
   ['cellWidth','cellHeight','minColWidth','maxColWidth','minRowHeight','maxRowHeight'].forEach(function (id) {
-    $(id).addEventListener('input', render);
+    $(id).addEventListener('input', function () { render(); saveState(); });
   });
   $('fullscreenBtn').addEventListener('click', function () {
     setFull(!$('workspace').classList.contains('full-window'));
@@ -684,6 +750,7 @@
     if (!target || target.className !== 'cell') return;
     setCell(Number(target.getAttribute('data-r')), Number(target.getAttribute('data-c')), target.value);
     if ($('cellMode').value === 'content') refreshGeometry();
+    saveState();
   });
 
   // 点击列头 / 单元格选中位置；只改序号，不重绘表格以免打断输入焦点
@@ -768,7 +835,7 @@
     clearDrop();
     var current = drag;
     drag = null;
-    if (zone) moveItem(current.type, current.from, Number(zone.getAttribute(attr)));
+    if (zone) { moveItem(current.type, current.from, Number(zone.getAttribute(attr))); saveState(); }
   });
   $('table').addEventListener('dragend', function () { drag = null; clearDrop(); });
 
@@ -784,6 +851,7 @@
   });
 
   updateCellControls();
+  loadSavedState();
 })();
 </script>
 </body>
