@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>食谱速查 · 破壁机三页食谱</title>
+  <meta name="description" content="把 3 页连续食谱拍照整理成可搜索、可筛选、可按步骤做菜的本地网页工具。">
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --bg2: #efece6;
+      --card: #fffdf9;
+      --ink: #1f2a1f;
+      --muted: #5f6a5f;
+      --line: #d9d6cd;
+      --accent: #2f7d57;
+      --accent2: #e7f3ec;
+      --warn: #b86a2b;
+      --danger: #b54a3c;
+      --radius: 14px;
+      --shadow: 0 2px 8px rgba(40,40,20,.06);
+      --tap: 44px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161a17; --bg2: #1d2320; --card: #1f2622; --ink: #edf2ec; --muted: #a8b3a8;
+        --line: #344038; --accent: #7bc79a; --accent2: #22362b; --warn: #f0b06a; --danger: #f08a7e;
+        --shadow: 0 2px 10px rgba(0,0,0,.25);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; line-height: 1.5; }
+    body { padding-bottom: 72px; }
+    a { color: var(--accent); }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 16px; }
+    header { padding: 10px 0 6px; }
+    .eyebrow { color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+    h1 { margin: 4px 0 6px; font-size: clamp(24px, 5vw, 36px); line-height: 1.2; }
+    .sub { color: var(--muted); margin: 0; font-size: 15px; }
+    .bar {
+      position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      padding: 10px 0 8px; border-bottom: 1px solid transparent;
+    }
+    .bar.scrolled { border-bottom-color: var(--line); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .search {
+      flex: 1 1 220px; display: flex; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; min-height: var(--tap);
+    }
+    .search input { border: 0; outline: 0; background: transparent; width: 100%; padding: 10px 0; font-size: 16px; }
+    .search .icon { color: var(--muted); font-size: 16px; }
+    .btn {
+      min-height: var(--tap); min-width: var(--tap); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--card); color: var(--ink); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: #b9c7bc; }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.ghost { background: transparent; }
+    .btn.small { min-height: 38px; padding: 6px 10px; font-size: 14px; }
+    .btn.toggled { background: var(--accent2); border-color: #9fc7b0; color: var(--accent); }
+    .chiprow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .chip {
+      min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card);
+      font-size: 14px; color: var(--muted);
+    }
+    .chip.active { background: var(--accent2); color: var(--accent); border-color: #9fc7b0; font-weight: 600; }
+    .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; color: var(--muted); font-size: 14px; }
+    .meta strong { color: var(--ink); }
+    .panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 10px 0;
+      box-shadow: var(--shadow);
+    }
+    .panel h3 { margin: 0 0 10px; font-size: 16px; }
+    .filters-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .field select, .field input[type="number"] {
+      width: 100%; min-height: var(--tap); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg);
+      font-size: 16px;
+    }
+    .ingredient-pick { display: flex; flex-wrap: wrap; gap: 8px; max-height: 180px; overflow: auto; padding: 2px; }
+    .ingredient-pick label {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px;
+      font-size: 14px; background: var(--bg); min-height: 36px;
+    }
+    .ingredient-pick input { width: 18px; height: 18px; }
+    .views { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+    .viewbtn { min-height: 42px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 14px; }
+    .viewbtn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+
+    /* Cards */
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin-top: 10px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; min-width: 0;
+    }
+    .card .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .card h2 { margin: 0; font-size: 20px; line-height: 1.3; }
+    .badge { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: var(--accent2); color: var(--accent); white-space: nowrap; font-weight: 700; }
+    .muted { color: var(--muted); }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+    .tag { font-size: 12px; padding: 3px 8px; background: var(--bg2); color: var(--muted); border-radius: 999px; }
+    .facts { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+    .facts span { display: inline-flex; align-items: center; gap: 4px; }
+    .ing-preview { font-size: 14px; color: var(--muted); margin: 0 0 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 42px; }
+    .card .actions { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    .card .actions .btn { flex: 1; }
+
+    /* Detail */
+    .detail { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-top: 10px; }
+    .detail-head { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+    .detail h2 { margin: 0; font-size: clamp(24px, 5vw, 32px); line-height: 1.2; }
+    .detail-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .section { margin-top: 18px; }
+    .section h3 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+    .ing-table { width: 100%; border-collapse: collapse; font-size: 16px; }
+    .ing-table th, .ing-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .ing-table th { color: var(--muted); font-size: 13px; font-weight: 700; }
+    .ing-table td.amount { white-space: nowrap; color: var(--ink); font-weight: 500; }
+    .steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+    .steps li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .step-n {
+      flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: var(--accent2); color: var(--accent);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px;
+    }
+    .step-t { font-size: 17px; line-height: 1.75; padding-top: 2px; }
+    .note { background: #fff8e8; color: #6a4a10; padding: 12px 14px; border-radius: 10px; font-size: 15px; line-height: 1.7; border: 1px solid #f0e2b8; }
+    @media (prefers-color-scheme: dark) { .note { background: #2f2a1a; color: #f0dca8; border-color: #5a4a22; } }
+    .kv { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill { padding: 6px 10px; background: var(--bg2); border-radius: 999px; font-size: 14px; color: var(--muted); }
+    .pill strong { color: var(--ink); }
+
+    /* Focus mode */
+    .focus { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-top: 10px; }
+    .focus-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .focus-title { font-size: 16px; color: var(--muted); margin: 0; }
+    .progress { font-size: 15px; color: var(--accent); font-weight: 800; }
+    .focus-step {
+      margin: 18px 0; padding: 20px; background: var(--bg); border-radius: 14px; border: 1px solid var(--line);
+      min-height: 180px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .focus-step .big-n { font-size: 14px; color: var(--accent); font-weight: 800; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .04em; }
+    .focus-step .big-t { font-size: clamp(22px, 4.8vw, 34px); line-height: 1.7; font-weight: 500; }
+    .focus-nav { display: flex; gap: 10px; margin-top: 10px; }
+    .focus-nav .btn { flex: 1; min-height: 56px; font-size: 18px; font-weight: 700; }
+    .focus-tools { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+    .checkline { display: inline-flex; align-items: center; gap: 10px; min-height: var(--tap); padding: 8px 4px; font-size: 16px; }
+    .checkline input { width: 22px; height: 22px; }
+    .step-dots { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--line); border: 0; padding: 0; min-width: 14px; min-height: 14px; }
+    .dot.done { background: #9fc7b0; }
+    .dot.cur { background: var(--accent); transform: scale(1.2); }
+
+    /* Shopping list */
+    .shop { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-top: 10px; }
+    .shop h2 { margin: 0 0 6px; font-size: 22px; }
+    .shop-group { margin-top: 16px; }
+    .shop-group h3 { margin: 0 0 8px; font-size: 16px; color: var(--muted); }
+    .shop-item {
+      display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); min-height: var(--tap);
+    }
+    .shop-item input { width: 22px; height: 22px; margin-top: 2px; flex: 0 0 auto; }
+    .shop-item .name { font-size: 16px; font-weight: 600; }
+    .shop-item .amt { font-size: 14px; color: var(--muted); }
+    .shop-item.checked .name, .shop-item.checked .amt { text-decoration: line-through; color: var(--muted); opacity: .75; }
+
+    /* Source */
+    .source-box { margin-top: 10px; padding: 12px 14px; background: var(--bg2); border-radius: 10px; font-size: 14px; color: var(--muted); }
+    .page-ref { font-weight: 700; color: var(--accent); }
+
+    .empty { padding: 28px 16px; text-align: center; color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius); }
+
+    /* Mobile filter drawer */
+    .drawer-toggle { display: none; }
+    .filters-collapsible { display: block; }
+    .drawer-head { display: none; }
+
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .filters-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+    @media (max-width: 700px) {
+      .wrap { padding: 12px; }
+      .grid { grid-template-columns: 1fr; }
+      .filters-grid { grid-template-columns: 1fr; }
+      .drawer-toggle { display: inline-flex; }
+      .filters-collapsible { display: none; margin-top: 10px; }
+      .filters-collapsible.open { display: block; }
+      .detail-nav { width: 100%; }
+      .detail-nav .btn { flex: 1; }
+      .ing-table, .ing-table tbody, .ing-table tr, .ing-table td { display: block; width: 100%; }
+      .ing-table thead { display: none; }
+      .ing-table tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .ing-table td { border: 0; padding: 2px 0; }
+      .ing-table td.amount { white-space: normal; }
+      .ing-table td::before { content: attr(data-label); display: block; font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+      .focus-step { min-height: 220px; padding: 18px; }
+      .focus-step .big-t { font-size: clamp(22px, 6.2vw, 30px); }
+      .bar { padding-top: 8px; }
+    }
+    @media (min-width: 701px) and (max-width: 1100px) {
+      /* tablet: keep two columns and comfortable touch targets */
+      .grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(1px,1px,1px,1px); white-space: nowrap; border: 0; }
+    .footer { margin-top: 28px; padding: 16px 0; color: var(--muted); font-size: 13px; }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg2); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">SIMPLE WEB TOOL · 食谱整理</div>
+      <h1>破壁机食谱速查</h1>
+      <p class="sub">把 3 页连续食谱拍照整理成可搜索、可筛选、可按步骤做菜的单页工具。数据本地内嵌，无需联网。</p>
+    </header>
+
+    <div class="bar" id="bar">
+      <div class="row">
+        <label class="search" aria-label="搜索食谱">
+          <span class="icon">⌕</span>
+          <input id="q" type="search" placeholder="搜索菜名 / 食材 / 步骤（如：南瓜、红枣、豆浆）" autocomplete="off" spellcheck="false">
+        </label>
+        <button class="btn drawer-toggle" id="toggleFilters" aria-expanded="false" aria-controls="filtersPanel">筛选</button>
+        <button class="btn ghost" id="clearBtn" type="button">清空</button>
+      </div>
+      <div class="chiprow" id="categoryChips" aria-label="分类"></div>
+    </div>
+
+    <div class="filters-collapsible" id="filtersPanel">
+      <div class="panel">
+        <div class="filters-grid">
+          <div class="field">
+            <label for="sortSel">排序</label>
+            <select id="sortSel">
+              <option value="original">原始顺序（按页码）</option>
+              <option value="time">总时长（短→长）</option>
+              <option value="ingredients">食材数量（少→多）</option>
+              <option value="steps">步骤数量（少→多）</option>
+              <option value="name">名称（拼音/字序）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="timeSel">时长筛选</label>
+            <select id="timeSel">
+              <option value="all">全部时长</option>
+              <option value="15">≤ 15 分钟（快手）</option>
+              <option value="25">≤ 25 分钟</option>
+              <option value="40">≤ 40 分钟</option>
+              <option value="41">&gt; 40 分钟（慢炖/粥）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="funcSel">机器功能</label>
+            <select id="funcSel">
+              <option value="all">全部功能</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="servingMul">份量换算（倍数）</label>
+            <input id="servingMul" type="number" min="0.5" max="5" step="0.5" value="1" inputmode="decimal">
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          <div class="field">
+            <label>食材筛选（勾选“手头有的食材”，显示包含所选食材的食谱）</label>
+            <div class="ingredient-pick" id="ingredientPick"></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="checkline" style="font-size:14px;color:var(--muted)"><input type="checkbox" id="matchAllIng"> 必须同时包含所有已选食材</label>
+            <button class="btn small ghost" id="clearIng" type="button">清空食材选择</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="meta" id="meta"></div>
+
+    <div class="views" id="viewTabs" aria-label="视图切换">
+      <button class="viewbtn active" data-view="cards">卡片总览</button>
+      <button class="viewbtn" data-view="detail">详情阅读</button>
+      <button class="viewbtn" data-view="focus">步骤专注</button>
+      <button class="viewbtn" data-view="shop">食材清单</button>
+    </div>
+
+    <div id="app"></div>
+
+    <div class="footer">
+      <div class="source-box">
+        <strong>来源与说明：</strong>内容整理自 3 页连续食谱拍照（第 1–3 页，原图为本地 <span class="kbd">~/Downloads/IMG_8898~8900.png</span>）。已按页面顺序结构化录入；个别因拍照 OCR 不清的字段已在菜品备注中标注“请对照原图核对”。本页不联网、不上传数据，筛选/勾选状态仅保存在当前浏览器。
+      </div>
+    </div>
+  </div>
+
+<script>
+const RECIPES = [{"id":"pure-soy-milk","name":"纯豆浆","page":1,"order":1,"category":"豆浆","function":"醇豆浆","timeMin":25,"servings":"约1000ml","tags":["豆浆","经典","早餐","素食"],"ingredients":[{"name":"干黄豆","amount":"约1+1/2量杯（约67克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将干黄豆洗净备用。","将黄豆放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“醇豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"食谱为推荐食谱，仅作参考；食材颗数/个数等均以中等大小食材计算。","ingredientCount":1,"stepCount":3,"ingredientNames":["干黄豆","水"],"searchText":"纯豆浆 豆浆 醇豆浆 豆浆 经典 早餐 素食 干黄豆 约1+1/2量杯（约67克）  水 加水至1000毫升  将干黄豆洗净备用。 将黄豆放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“醇豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 食谱为推荐食谱，仅作参考；食材颗数/个数等均以中等大小食材计算。"},{"id":"classic-five-grain","name":"经典五谷浆","page":1,"order":2,"category":"豆浆","function":"醇豆浆","timeMin":25,"servings":"约1000ml","tags":["豆浆","五谷","杂粮","早餐"],"ingredients":[{"name":"干黄豆","amount":"约1/4量杯（约16克）","note":""},{"name":"大米","amount":"约1/4量杯（约16克）","note":""},{"name":"小米","amount":"约1/4量杯（约16克）","note":""},{"name":"玉米碴","amount":"约1/4量杯（约8克）","note":""},{"name":"小麦仁","amount":"约1/4量杯（约8克）","note":""},{"name":"水","amount":"加水至1000毫升","note":"5种食材总量约1+1/2量杯"}],"steps":["将全部食材洗净备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“醇豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"5种食材总量约1+1/2量杯。","ingredientCount":5,"stepCount":3,"ingredientNames":["干黄豆","大米","小米","玉米碴","小麦仁","水"],"searchText":"经典五谷浆 豆浆 醇豆浆 豆浆 五谷 杂粮 早餐 干黄豆 约1/4量杯（约16克）  大米 约1/4量杯（约16克）  小米 约1/4量杯（约16克）  玉米碴 约1/4量杯（约8克）  小麦仁 约1/4量杯（约8克）  水 加水至1000毫升 5种食材总量约1+1/2量杯 将全部食材洗净备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“醇豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 5种食材总量约1+1/2量杯。"},{"id":"five-red-soy-milk","name":"五红豆浆","page":1,"order":3,"category":"豆浆","function":"醇豆浆","timeMin":25,"servings":"约1000ml","tags":["豆浆","养生","甜口","红枣"],"ingredients":[{"name":"花生仁","amount":"约3/4量杯（约29克）","note":""},{"name":"红豆","amount":"约1/2量杯（约29克）","note":""},{"name":"枸杞","amount":"约1/4量杯（约8克）","note":""},{"name":"去核红枣","amount":"8克（约2颗）","note":""},{"name":"红糖","amount":"3克","note":"制作完成后加入"},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将除红糖外的食材洗净备用。","将除红糖外的食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“醇豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中，加入红糖搅匀后享用。"],"tips":"红糖在制作完成后加入，避免糊底。","ingredientCount":5,"stepCount":3,"ingredientNames":["花生仁","红豆","枸杞","去核红枣","红糖","水"],"searchText":"五红豆浆 豆浆 醇豆浆 豆浆 养生 甜口 红枣 花生仁 约3/4量杯（约29克）  红豆 约1/2量杯（约29克）  枸杞 约1/4量杯（约8克）  去核红枣 8克（约2颗）  红糖 3克 制作完成后加入 水 加水至1000毫升  将除红糖外的食材洗净备用。 将除红糖外的食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“醇豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中，加入红糖搅匀后享用。 红糖在制作完成后加入，避免糊底。"},{"id":"three-black-soy-milk","name":"三黑豆浆","page":1,"order":4,"category":"豆浆","function":"醇豆浆","timeMin":25,"servings":"约1000ml","tags":["豆浆","黑芝麻","黑豆","杂粮"],"ingredients":[{"name":"黑米","amount":"约1量杯（约40克）","note":""},{"name":"熟黑芝麻","amount":"约1量杯（约30克）","note":""},{"name":"黑豆","amount":"约1/2量杯（约20克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“醇豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":3,"stepCount":3,"ingredientNames":["黑米","熟黑芝麻","黑豆","水"],"searchText":"三黑豆浆 豆浆 醇豆浆 豆浆 黑芝麻 黑豆 杂粮 黑米 约1量杯（约40克）  熟黑芝麻 约1量杯（约30克）  黑豆 约1/2量杯（约20克）  水 加水至1000毫升  将全部食材洗净备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“醇豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"pumpkin-millet-soy-milk","name":"南瓜小米豆浆","page":1,"order":5,"category":"豆浆","function":"醇豆浆","timeMin":25,"servings":"约1000ml","tags":["豆浆","南瓜","小米","香甜"],"ingredients":[{"name":"南瓜","amount":"125克（约15块）","note":"去皮去籽，切约2cm×2cm×2cm小块"},{"name":"干黄豆","amount":"约3/4量杯（约31克）","note":""},{"name":"小米","amount":"约3/4量杯（约31克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净，南瓜去皮去籽后切成约2厘米×2厘米×2厘米的小块备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“醇豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":3,"stepCount":3,"ingredientNames":["南瓜","干黄豆","小米","水"],"searchText":"南瓜小米豆浆 豆浆 醇豆浆 豆浆 南瓜 小米 香甜 南瓜 125克（约15块） 去皮去籽，切约2cm×2cm×2cm小块 干黄豆 约3/4量杯（约31克）  小米 约3/4量杯（约31克）  水 加水至1000毫升  将全部食材洗净，南瓜去皮去籽后切成约2厘米×2厘米×2厘米的小块备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“醇豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"rice-soy-milk","name":"米润豆浆","page":1,"order":6,"category":"豆浆","function":"快豆浆","timeMin":20,"servings":"约1000ml","tags":["豆浆","快豆浆","大米","顺滑"],"ingredients":[{"name":"干黄豆","amount":"约3/4量杯（约38克）","note":""},{"name":"大米","amount":"约1/2量杯（约25克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“快豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":2,"stepCount":3,"ingredientNames":["干黄豆","大米","水"],"searchText":"米润豆浆 豆浆 快豆浆 豆浆 快豆浆 大米 顺滑 干黄豆 约3/4量杯（约38克）  大米 约1/2量杯（约25克）  水 加水至1000毫升  将全部食材洗净备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“快豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"goji-date-soy-milk","name":"枸杞红枣豆浆","page":1,"order":7,"category":"豆浆","function":"快豆浆","timeMin":20,"servings":"约1000ml","tags":["豆浆","快豆浆","枸杞","红枣","养生"],"ingredients":[{"name":"干黄豆","amount":"约1+1/4量杯（约50克）","note":""},{"name":"去核红枣","amount":"12克（约4颗）","note":""},{"name":"枸杞","amount":"约1/4量杯（约8克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“快豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":3,"stepCount":3,"ingredientNames":["干黄豆","去核红枣","枸杞","水"],"searchText":"枸杞红枣豆浆 豆浆 快豆浆 豆浆 快豆浆 枸杞 红枣 养生 干黄豆 约1+1/4量杯（约50克）  去核红枣 12克（约4颗）  枸杞 约1/4量杯（约8克）  水 加水至1000毫升  将全部食材洗净备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“快豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"pear-soy-milk","name":"雪梨豆浆","page":1,"order":8,"category":"豆浆","function":"快豆浆","timeMin":20,"servings":"约1000ml","tags":["豆浆","快豆浆","雪梨","清润"],"ingredients":[{"name":"雪梨","amount":"200克（约3/4个）","note":"去核，切约2cm×2cm×2cm小块"},{"name":"干黄豆","amount":"约1量杯（约40克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净，雪梨去核后切成约2厘米×2厘米×2厘米的小块备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“快豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":2,"stepCount":3,"ingredientNames":["雪梨","干黄豆","水"],"searchText":"雪梨豆浆 豆浆 快豆浆 豆浆 快豆浆 雪梨 清润 雪梨 200克（约3/4个） 去核，切约2cm×2cm×2cm小块 干黄豆 约1量杯（约40克）  水 加水至1000毫升  将全部食材洗净，雪梨去核后切成约2厘米×2厘米×2厘米的小块备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“快豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"purple-sweet-potato-soy-milk","name":"紫薯豆浆","page":1,"order":9,"category":"豆浆","function":"快豆浆","timeMin":20,"servings":"约1000ml","tags":["豆浆","快豆浆","紫薯","香甜"],"ingredients":[{"name":"紫薯","amount":"100克（约10块）","note":"去皮，切约2cm×2cm×2cm小块"},{"name":"干黄豆","amount":"约1量杯（约40克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净，紫薯去皮后切成约2厘米×2厘米×2厘米的小块备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“快豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":2,"stepCount":3,"ingredientNames":["紫薯","干黄豆","水"],"searchText":"紫薯豆浆 豆浆 快豆浆 豆浆 快豆浆 紫薯 香甜 紫薯 100克（约10块） 去皮，切约2cm×2cm×2cm小块 干黄豆 约1量杯（约40克）  水 加水至1000毫升  将全部食材洗净，紫薯去皮后切成约2厘米×2厘米×2厘米的小块备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“快豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"oat-soy-milk","name":"燕麦豆浆","page":1,"order":10,"category":"豆浆","function":"快豆浆","timeMin":20,"servings":"约1000ml","tags":["豆浆","快豆浆","燕麦","早餐"],"ingredients":[{"name":"干黄豆","amount":"约1量杯（约45克）","note":""},{"name":"即食燕麦片","amount":"约1量杯（约20克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将干黄豆洗净备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“快豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":2,"stepCount":3,"ingredientNames":["干黄豆","即食燕麦片","水"],"searchText":"燕麦豆浆 豆浆 快豆浆 豆浆 快豆浆 燕麦 早餐 干黄豆 约1量杯（约45克）  即食燕麦片 约1量杯（约20克）  水 加水至1000毫升  将干黄豆洗净备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“快豆浆”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"cashew-oat-milk","name":"腰果燕麦奶","page":1,"order":11,"category":"坚果奶","function":"坚果奶","timeMin":20,"servings":"约1000ml","tags":["坚果奶","腰果","燕麦","植物奶"],"ingredients":[{"name":"即食燕麦片","amount":"约1+1/2量杯（约30克）","note":""},{"name":"腰果","amount":"20克（约10颗）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将腰果洗净备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“坚果奶”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":2,"stepCount":3,"ingredientNames":["即食燕麦片","腰果","水"],"searchText":"腰果燕麦奶 坚果奶 坚果奶 坚果奶 腰果 燕麦 植物奶 即食燕麦片 约1+1/2量杯（约30克）  腰果 20克（约10颗）  水 加水至1000毫升  将腰果洗净备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“坚果奶”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"daily-nut-milk","name":"每日坚果露","page":1,"order":12,"category":"坚果奶","function":"坚果奶","timeMin":20,"servings":"约1000ml","tags":["坚果奶","坚果","蔓越莓","营养"],"ingredients":[{"name":"烤熟杏仁","amount":"13克（约13颗）","note":""},{"name":"烤熟腰果","amount":"13克（约6颗）","note":""},{"name":"烤熟花生仁","amount":"约1/4量杯（约10克）","note":""},{"name":"蔓越莓干","amount":"8克","note":""},{"name":"黑加仑干","amount":"8克","note":""},{"name":"核桃仁","amount":"20克（约5颗）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“坚果奶”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"使用已烤熟的坚果风味更香。","ingredientCount":6,"stepCount":2,"ingredientNames":["烤熟杏仁","烤熟腰果","烤熟花生仁","蔓越莓干","黑加仑干","核桃仁","水"],"searchText":"每日坚果露 坚果奶 坚果奶 坚果奶 坚果 蔓越莓 营养 烤熟杏仁 13克（约13颗）  烤熟腰果 13克（约6颗）  烤熟花生仁 约1/4量杯（约10克）  蔓越莓干 8克  黑加仑干 8克  核桃仁 20克（约5颗）  水 加水至1000毫升  将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“坚果奶”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 使用已烤熟的坚果风味更香。"},{"id":"pumpkin-millet-porridge","name":"南瓜小米粥","page":2,"order":13,"category":"杂粮粥","function":"杂粮粥","timeMin":35,"servings":"约1000ml","tags":["杂粮粥","南瓜","小米","细腻"],"ingredients":[{"name":"南瓜","amount":"150克（约18块）","note":"去皮去籽，切约2cm×2cm×2cm小块"},{"name":"小米","amount":"约1+1/2量杯（约60克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净，南瓜去皮去籽后切成约2厘米×2厘米×2厘米的小块备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“杂粮粥”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入碗中享用。"],"tips":"本条来自第2页OCR，名称按食材推断（原图顶部名称区域拍摄不完整），请以原图为准。","ingredientCount":2,"stepCount":3,"ingredientNames":["南瓜","小米","水"],"searchText":"南瓜小米粥 杂粮粥 杂粮粥 杂粮粥 南瓜 小米 细腻 南瓜 150克（约18块） 去皮去籽，切约2cm×2cm×2cm小块 小米 约1+1/2量杯（约60克）  水 加水至1000毫升  将全部食材洗净，南瓜去皮去籽后切成约2厘米×2厘米×2厘米的小块备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“杂粮粥”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入碗中享用。 本条来自第2页ocr，名称按食材推断（原图顶部名称区域拍摄不完整），请以原图为准。"},{"id":"multigrain-porridge","name":"黑米五谷杂粮粥","page":2,"order":14,"category":"杂粮粥","function":"杂粮粥","timeMin":40,"servings":"约1000ml","tags":["杂粮粥","黑米","红豆","提前浸泡","细腻"],"ingredients":[{"name":"黑米","amount":"约3/4量杯（约30克）","note":""},{"name":"大米","amount":"约1/2量杯（约20克）","note":""},{"name":"燕麦米","amount":"约1/2量杯（约20克）","note":"提前浸泡4小时以上"},{"name":"玉米碴","amount":"约1/2量杯（约20克）","note":""},{"name":"红豆","amount":"约1/4量杯（约10克）","note":"提前浸泡4小时以上"},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净，燕麦米和红豆提前浸泡4小时以上备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“杂粮粥”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入碗中享用。"],"tips":"燕麦米和红豆需提前浸泡4小时以上。名称据食材与页面位置整理，原图名称区域OCR不清，请以原图为准。","ingredientCount":5,"stepCount":3,"ingredientNames":["黑米","大米","燕麦米","玉米碴","红豆","水"],"searchText":"黑米五谷杂粮粥 杂粮粥 杂粮粥 杂粮粥 黑米 红豆 提前浸泡 细腻 黑米 约3/4量杯（约30克）  大米 约1/2量杯（约20克）  燕麦米 约1/2量杯（约20克） 提前浸泡4小时以上 玉米碴 约1/2量杯（约20克）  红豆 约1/4量杯（约10克） 提前浸泡4小时以上 水 加水至1000毫升  将全部食材洗净，燕麦米和红豆提前浸泡4小时以上备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“杂粮粥”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入碗中享用。 燕麦米和红豆需提前浸泡4小时以上。名称据食材与页面位置整理，原图名称区域ocr不清，请以原图为准。"},{"id":"fresh-corn-juice","name":"鲜醇玉米汁","page":2,"order":15,"category":"玉米汁","function":"玉米汁","timeMin":20,"servings":"约1000ml","tags":["玉米汁","玉米","香甜","饮品"],"ingredients":[{"name":"新鲜生玉米粒","amount":"约8+1/4量杯（约250克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将新鲜生玉米粒洗净备用。","将新鲜生玉米粒放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“玉米汁”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":1,"stepCount":3,"ingredientNames":["新鲜生玉米粒","水"],"searchText":"鲜醇玉米汁 玉米汁 玉米汁 玉米汁 玉米 香甜 饮品 新鲜生玉米粒 约8+1/4量杯（约250克）  水 加水至1000毫升  将新鲜生玉米粒洗净备用。 将新鲜生玉米粒放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“玉米汁”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"rice-corn-juice","name":"米香玉米汁","page":2,"order":16,"category":"玉米汁","function":"玉米汁","timeMin":20,"servings":"约1000ml","tags":["玉米汁","玉米","大米","小米"],"ingredients":[{"name":"新鲜生玉米粒","amount":"约3+1/4量杯（约100克）","note":""},{"name":"大米","amount":"约1/4量杯（约15克）","note":""},{"name":"小米","amount":"约1/2量杯（约20克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“玉米汁”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":3,"stepCount":3,"ingredientNames":["新鲜生玉米粒","大米","小米","水"],"searchText":"米香玉米汁 玉米汁 玉米汁 玉米汁 玉米 大米 小米 新鲜生玉米粒 约3+1/4量杯（约100克）  大米 约1/4量杯（约15克）  小米 约1/2量杯（约20克）  水 加水至1000毫升  将全部食材洗净备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“玉米汁”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"yam-corn-juice","name":"山药玉米汁","page":2,"order":17,"category":"玉米汁","function":"玉米汁","timeMin":20,"servings":"约1000ml","tags":["玉米汁","玉米","山药","清甜"],"ingredients":[{"name":"新鲜生玉米粒","amount":"（OCR不清，请对照原图）","note":""},{"name":"山药","amount":"（OCR不清，请对照原图）","note":"去皮切小块"},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净，山药去皮后切成约2厘米×2厘米×2厘米的小块备用（以原图为准）。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“玉米汁”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"第2页该条右侧拍摄区域OCR识别不完整，名称可辨，部分食材用量请对照原图核对。","ingredientCount":2,"stepCount":3,"ingredientNames":["新鲜生玉米粒","山药","水"],"searchText":"山药玉米汁 玉米汁 玉米汁 玉米汁 玉米 山药 清甜 新鲜生玉米粒 （ocr不清，请对照原图）  山药 （ocr不清，请对照原图） 去皮切小块 水 加水至1000毫升  将全部食材洗净，山药去皮后切成约2厘米×2厘米×2厘米的小块备用（以原图为准）。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“玉米汁”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 第2页该条右侧拍摄区域ocr识别不完整，名称可辨，部分食材用量请对照原图核对。"},{"id":"plain-rice-paste","name":"纯米糊","page":2,"order":18,"category":"米糊","function":"辅食糊","timeMin":25,"servings":"约1000ml","tags":["米糊","辅食","大米","细腻"],"ingredients":[{"name":"大米","amount":"约1+1/2量杯（约67克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将大米洗净备用。","将大米放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“辅食糊”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":1,"stepCount":3,"ingredientNames":["大米","水"],"searchText":"纯米糊 米糊 辅食糊 米糊 辅食 大米 细腻 大米 约1+1/2量杯（约67克）  水 加水至1000毫升  将大米洗净备用。 将大米放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“辅食糊”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"pumpkin-rice-paste","name":"南瓜大米糊","page":2,"order":19,"category":"米糊","function":"辅食糊","timeMin":25,"servings":"约1000ml","tags":["米糊","辅食","南瓜","大米"],"ingredients":[{"name":"南瓜","amount":"125克（约15块）","note":"去皮去籽，切约2cm×2cm×2cm小块"},{"name":"大米","amount":"约3/4量杯（约38克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净，南瓜去皮去籽后切成约2厘米×2厘米×2厘米的小块备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“辅食糊”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":2,"stepCount":3,"ingredientNames":["南瓜","大米","水"],"searchText":"南瓜大米糊 米糊 辅食糊 米糊 辅食 南瓜 大米 南瓜 125克（约15块） 去皮去籽，切约2cm×2cm×2cm小块 大米 约3/4量杯（约38克）  水 加水至1000毫升  将全部食材洗净，南瓜去皮去籽后切成约2厘米×2厘米×2厘米的小块备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“辅食糊”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"purple-yam-rice-paste","name":"紫薯山药米糊","page":2,"order":20,"category":"米糊","function":"辅食糊","timeMin":25,"servings":"约1000ml","tags":["米糊","辅食","紫薯","山药"],"ingredients":[{"name":"紫薯","amount":"83克（约8块）","note":"去皮，切约2cm×2cm×2cm小块"},{"name":"山药","amount":"50克（约6块）","note":"去皮，切约2cm×2cm×2cm小块"},{"name":"大米","amount":"约1/2量杯（约20克）","note":""},{"name":"小米","amount":"约1/4量杯（约17克）","note":""},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将全部食材洗净，紫薯和山药去皮后均切成约2厘米×2厘米×2厘米的小块备用。","将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“辅食糊”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":4,"stepCount":3,"ingredientNames":["紫薯","山药","大米","小米","水"],"searchText":"紫薯山药米糊 米糊 辅食糊 米糊 辅食 紫薯 山药 紫薯 83克（约8块） 去皮，切约2cm×2cm×2cm小块 山药 50克（约6块） 去皮，切约2cm×2cm×2cm小块 大米 约1/2量杯（约20克）  小米 约1/4量杯（约17克）  水 加水至1000毫升  将全部食材洗净，紫薯和山药去皮后均切成约2厘米×2厘米×2厘米的小块备用。 将全部食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“辅食糊”功能，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"corn-rib-soup","name":"玉米排骨汤","page":2,"order":21,"category":"汤羹","function":"炖煮","timeMin":45,"servings":"约1000ml","tags":["汤羹","排骨","玉米","咸口","炖煮"],"ingredients":[{"name":"排骨","amount":"250克","note":"切成长约3厘米的小段"},{"name":"胡萝卜","amount":"85克（约10块）","note":"切块"},{"name":"玉米","amount":"65克（约1/4个）","note":"切段/块"},{"name":"山药","amount":"40克（约5块）","note":"去皮切块"},{"name":"生姜片","amount":"适量","note":"焯水用"},{"name":"料酒","amount":"适量","note":"焯水用"},{"name":"食盐","amount":"2克","note":"完成后加入"},{"name":"葱花","amount":"适量","note":"完成后加入"},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将除料酒和食盐外的食材洗净，排骨切成长约3厘米的小段，胡萝卜和山药去皮后切成约2厘米左右小块备用（部分细节按原图OCR补全）。","将排骨冷水下锅，加入料酒和生姜焯水后捞出洗净备用。","将除葱花、食盐外的食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“炖煮”功能，轻触“启动/长按取消”，制作完成后，倒入碗中，加入葱花和食盐搅匀后享用。"],"tips":"排骨需先焯水去腥；盐和葱花出锅后加入。第2页该条局部OCR不清，步骤细节已按可识别文本整理。","ingredientCount":8,"stepCount":4,"ingredientNames":["排骨","胡萝卜","玉米","山药","生姜片","料酒","食盐","葱花","水"],"searchText":"玉米排骨汤 汤羹 炖煮 汤羹 排骨 玉米 咸口 炖煮 排骨 250克 切成长约3厘米的小段 胡萝卜 85克（约10块） 切块 玉米 65克（约1/4个） 切段/块 山药 40克（约5块） 去皮切块 生姜片 适量 焯水用 料酒 适量 焯水用 食盐 2克 完成后加入 葱花 适量 完成后加入 水 加水至1000毫升  将除料酒和食盐外的食材洗净，排骨切成长约3厘米的小段，胡萝卜和山药去皮后切成约2厘米左右小块备用（部分细节按原图ocr补全）。 将排骨冷水下锅，加入料酒和生姜焯水后捞出洗净备用。 将除葱花、食盐外的食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“炖煮”功能，轻触“启动/长按取消”，制作完成后，倒入碗中，加入葱花和食盐搅匀后享用。 排骨需先焯水去腥；盐和葱花出锅后加入。第2页该条局部ocr不清，步骤细节已按可识别文本整理。"},{"id":"pear-soup","name":"小吊梨汤","page":3,"order":22,"category":"汤羹","function":"炖煮","timeMin":40,"servings":"约1000ml","tags":["汤羹","雪梨","银耳","甜汤","炖煮"],"ingredients":[{"name":"雪梨","amount":"300克（约1个）","note":"去核，切约2cm×2cm×2cm小块"},{"name":"枸杞","amount":"约3/4量杯（约15克）","note":"完成后加入"},{"name":"干银耳","amount":"8克","note":""},{"name":"话梅","amount":"3颗","note":""},{"name":"冰糖","amount":"15克","note":"完成后加入"},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将食材洗净，雪梨去核后切成约2厘米×2厘米×2厘米的小块备用。","将除冰糖和枸杞外的食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“炖煮”功能，轻触“启动/长按取消”，制作完成后，倒入碗中，加入冰糖和枸杞搅匀后享用。"],"tips":"冰糖和枸杞在制作完成后加入。","ingredientCount":5,"stepCount":3,"ingredientNames":["雪梨","枸杞","干银耳","话梅","冰糖","水"],"searchText":"小吊梨汤 汤羹 炖煮 汤羹 雪梨 银耳 甜汤 炖煮 雪梨 300克（约1个） 去核，切约2cm×2cm×2cm小块 枸杞 约3/4量杯（约15克） 完成后加入 干银耳 8克  话梅 3颗  冰糖 15克 完成后加入 水 加水至1000毫升  将食材洗净，雪梨去核后切成约2厘米×2厘米×2厘米的小块备用。 将除冰糖和枸杞外的食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“炖煮”功能，轻触“启动/长按取消”，制作完成后，倒入碗中，加入冰糖和枸杞搅匀后享用。 冰糖和枸杞在制作完成后加入。"},{"id":"pear-tremella-soup","name":"雪梨银耳羹","page":3,"order":23,"category":"汤羹","function":"炖煮","timeMin":40,"servings":"约1000ml","tags":["汤羹","雪梨","银耳","甜汤","炖煮"],"ingredients":[{"name":"雪梨","amount":"100克（约1/4个）","note":"去核，切约2cm×2cm×2cm小块"},{"name":"干银耳","amount":"10克","note":""},{"name":"冰糖","amount":"10克","note":"完成后加入"},{"name":"水","amount":"加水至1000毫升","note":""}],"steps":["将食材洗净，雪梨去核后切成约2厘米×2厘米×2厘米的小块备用。","将除冰糖外的食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“炖煮”功能，轻触“启动/长按取消”，制作完成后，倒入碗中，加入冰糖搅匀后享用。"],"tips":"","ingredientCount":3,"stepCount":3,"ingredientNames":["雪梨","干银耳","冰糖","水"],"searchText":"雪梨银耳羹 汤羹 炖煮 汤羹 雪梨 银耳 甜汤 炖煮 雪梨 100克（约1/4个） 去核，切约2cm×2cm×2cm小块 干银耳 10克  冰糖 10克 完成后加入 水 加水至1000毫升  将食材洗净，雪梨去核后切成约2厘米×2厘米×2厘米的小块备用。 将除冰糖外的食材放入搅拌杯中，加水至1000毫升，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“炖煮”功能，轻触“启动/长按取消”，制作完成后，倒入碗中，加入冰糖搅匀后享用。 "},{"id":"dragonfruit-apple-juice","name":"火龙果苹果汁","page":3,"order":24,"category":"果蔬汁","function":"果蔬汁","timeMin":5,"servings":"约1000ml","tags":["果蔬汁","火龙果","苹果","高纤"],"ingredients":[{"name":"红心火龙果","amount":"250克（约3/4个）","note":"去皮，切约2cm×2cm×2cm小块"},{"name":"苹果","amount":"250克（约1+1/2个）","note":"去核，切约2cm×2cm×2cm小块"},{"name":"纯净水","amount":"500毫升","note":""}],"steps":["将苹果洗净去核，火龙果去皮后均切成约2厘米×2厘米×2厘米的小块备用。","将全部食材放入搅拌杯中，加入纯净水，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“果蔬汁”功能，选择“高纤”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"可按个人口感选择“高纤/细腻”。","ingredientCount":2,"stepCount":3,"ingredientNames":["红心火龙果","苹果","纯净水"],"searchText":"火龙果苹果汁 果蔬汁 果蔬汁 果蔬汁 火龙果 苹果 高纤 红心火龙果 250克（约3/4个） 去皮，切约2cm×2cm×2cm小块 苹果 250克（约1+1/2个） 去核，切约2cm×2cm×2cm小块 纯净水 500毫升  将苹果洗净去核，火龙果去皮后均切成约2厘米×2厘米×2厘米的小块备用。 将全部食材放入搅拌杯中，加入纯净水，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“果蔬汁”功能，选择“高纤”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 可按个人口感选择“高纤/细腻”。"},{"id":"orange-juice","name":"果粒鲜橙汁","page":3,"order":25,"category":"果蔬汁","function":"果蔬汁","timeMin":5,"servings":"约1000ml","tags":["果蔬汁","橙子","柑橘","高纤"],"ingredients":[{"name":"粑粑柑果肉","amount":"300克","note":"去皮去籽去囊衣"},{"name":"橙子果肉","amount":"150克（约1+1/2个）","note":"去皮去籽去囊衣"},{"name":"纯净水","amount":"550毫升","note":""}],"steps":["将粑粑柑和橙子去皮去籽去囊衣备用。","将全部食材放入搅拌杯中，加入纯净水，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“果蔬汁”功能，选择“高纤”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":2,"stepCount":3,"ingredientNames":["粑粑柑果肉","橙子果肉","纯净水"],"searchText":"果粒鲜橙汁 果蔬汁 果蔬汁 果蔬汁 橙子 柑橘 高纤 粑粑柑果肉 300克 去皮去籽去囊衣 橙子果肉 150克（约1+1/2个） 去皮去籽去囊衣 纯净水 550毫升  将粑粑柑和橙子去皮去籽去囊衣备用。 将全部食材放入搅拌杯中，加入纯净水，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“果蔬汁”功能，选择“高纤”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"watermelon-pineapple-juice","name":"西瓜菠萝汁","page":3,"order":26,"category":"果蔬汁","function":"果蔬汁","timeMin":5,"servings":"约1000ml","tags":["果蔬汁","西瓜","菠萝","细腻","夏日"],"ingredients":[{"name":"无籽西瓜","amount":"500克（约50块）","note":"去皮，切约2cm×2cm×2cm小块"},{"name":"菠萝","amount":"250克（约25块）","note":"去皮，切约2cm×2cm×2cm小块"},{"name":"纯净水","amount":"250毫升","note":""}],"steps":["将西瓜和菠萝洗净去皮后均切成约2厘米×2厘米×2厘米的小块备用。","将全部食材放入搅拌杯中，加入纯净水，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“果蔬汁”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":2,"stepCount":3,"ingredientNames":["无籽西瓜","菠萝","纯净水"],"searchText":"西瓜菠萝汁 果蔬汁 果蔬汁 果蔬汁 西瓜 菠萝 细腻 夏日 无籽西瓜 500克（约50块） 去皮，切约2cm×2cm×2cm小块 菠萝 250克（约25块） 去皮，切约2cm×2cm×2cm小块 纯净水 250毫升  将西瓜和菠萝洗净去皮后均切成约2厘米×2厘米×2厘米的小块备用。 将全部食材放入搅拌杯中，加入纯净水，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“果蔬汁”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"dragonfruit-banana-milkshake","name":"火龙果香蕉奶昔","page":3,"order":27,"category":"奶昔","function":"奶昔","timeMin":5,"servings":"约1000ml","tags":["奶昔","火龙果","香蕉","牛奶"],"ingredients":[{"name":"火龙果","amount":"（OCR不清，请对照原图）","note":"去皮切小块"},{"name":"香蕉","amount":"（OCR不清，请对照原图）","note":"去皮切小块"},{"name":"纯牛奶","amount":"360毫升","note":""}],"steps":["将水果洗净/去皮后切成约2厘米×2厘米×2厘米的小块备用（以原图为准）。","将全部食材放入搅拌杯中，加入纯牛奶，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“奶昔”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"第3页该条左侧区域OCR不完整，水果用量请对照原图核对；牛奶用量360ml可辨。","ingredientCount":3,"stepCount":3,"ingredientNames":["火龙果","香蕉","纯牛奶"],"searchText":"火龙果香蕉奶昔 奶昔 奶昔 奶昔 火龙果 香蕉 牛奶 火龙果 （ocr不清，请对照原图） 去皮切小块 香蕉 （ocr不清，请对照原图） 去皮切小块 纯牛奶 360毫升  将水果洗净/去皮后切成约2厘米×2厘米×2厘米的小块备用（以原图为准）。 将全部食材放入搅拌杯中，加入纯牛奶，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“奶昔”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 第3页该条左侧区域ocr不完整，水果用量请对照原图核对；牛奶用量360ml可辨。"},{"id":"banana-milkshake","name":"香蕉奶昔","page":3,"order":28,"category":"奶昔","function":"奶昔","timeMin":5,"servings":"约1000ml","tags":["奶昔","香蕉","牛奶","细腻"],"ingredients":[{"name":"香蕉","amount":"350克（约2+3/4根）","note":"去皮，切约2cm×2cm×2cm小块"},{"name":"纯牛奶","amount":"650毫升","note":""}],"steps":["将香蕉去皮后切成约2厘米×2厘米×2厘米的小块备用。","将香蕉放入搅拌杯中，加入纯牛奶，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“奶昔”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":2,"stepCount":3,"ingredientNames":["香蕉","纯牛奶"],"searchText":"香蕉奶昔 奶昔 奶昔 奶昔 香蕉 牛奶 细腻 香蕉 350克（约2+3/4根） 去皮，切约2cm×2cm×2cm小块 纯牛奶 650毫升  将香蕉去皮后切成约2厘米×2厘米×2厘米的小块备用。 将香蕉放入搅拌杯中，加入纯牛奶，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“奶昔”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "},{"id":"kale-fruit-milkshake","name":"羽衣果香奶昔","page":3,"order":29,"category":"奶昔","function":"奶昔","timeMin":5,"servings":"约1000ml","tags":["奶昔","羽衣甘蓝","香蕉","苹果","奇亚籽","酸奶"],"ingredients":[{"name":"香蕉","amount":"230克（约1+3/4根）","note":"去皮，切约2cm×2cm×2cm小块"},{"name":"苹果","amount":"95克（约1/2个）","note":"去核，切约2cm×2cm×2cm小块"},{"name":"羽衣甘蓝","amount":"45克","note":"切成长约2厘米左右的小段"},{"name":"奇亚籽","amount":"约1/4量杯（约5克）","note":""},{"name":"酸奶","amount":"155克","note":""},{"name":"纯净水","amount":"470毫升","note":""}],"steps":["将全部食材洗净，羽衣甘蓝切成长约2厘米左右的小段，苹果去核，香蕉去皮后均切成约2厘米×2厘米×2厘米的小块备用。","将全部食材放入搅拌杯中，加入酸奶和纯净水，旋紧杯盖，再盖上面板。","轻触“功能”键，选择“奶昔”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。"],"tips":"","ingredientCount":5,"stepCount":3,"ingredientNames":["香蕉","苹果","羽衣甘蓝","奇亚籽","酸奶","纯净水"],"searchText":"羽衣果香奶昔 奶昔 奶昔 奶昔 羽衣甘蓝 香蕉 苹果 奇亚籽 酸奶 香蕉 230克（约1+3/4根） 去皮，切约2cm×2cm×2cm小块 苹果 95克（约1/2个） 去核，切约2cm×2cm×2cm小块 羽衣甘蓝 45克 切成长约2厘米左右的小段 奇亚籽 约1/4量杯（约5克）  酸奶 155克  纯净水 470毫升  将全部食材洗净，羽衣甘蓝切成长约2厘米左右的小段，苹果去核，香蕉去皮后均切成约2厘米×2厘米×2厘米的小块备用。 将全部食材放入搅拌杯中，加入酸奶和纯净水，旋紧杯盖，再盖上面板。 轻触“功能”键，选择“奶昔”功能，选择“细腻”口感，轻触“启动/长按取消”，制作完成后，倒入杯中享用。 "}];
+</script>
+<script>
+(() => {
+  const state = {
+    q: '',
+    category: '全部',
+    func: 'all',
+    time: 'all',
+    sort: 'original',
+    view: 'cards',
+    selectedId: RECIPES[0].id,
+    focusIndex: 0,
+    mul: 1,
+    pickedIngredients: new Set(),
+    matchAllIng: false,
+    shopChecks: loadJSON('recipe-shop-checks', {}),
+    stepChecks: loadJSON('recipe-step-checks', {}),
+  };
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const app = $('#app');
+  const meta = $('#meta');
+
+  function loadJSON(key, fallback) {
+    try { const v = JSON.parse(localStorage.getItem(key) || ''); return v && typeof v === 'object' ? v : fallback; } catch { return fallback; }
+  }
+  function saveJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function norm(s) { return String(s || '').toLowerCase().trim(); }
+
+  function uniq(arr) { return [...new Set(arr)]; }
+
+  function scaleAmount(amount, mul) {
+    if (mul === 1) return amount;
+    // scale leading numbers like 1+1/2, 3/4, 250, 1.5
+    return String(amount).replace(/(\d+\s*\+\s*\d+\s*\/\s*\d+|\d+\s*\/\s*\d+|\d+(?:\.\d+)?)/g, (m) => {
+      let v = parseMixed(m);
+      if (v == null) return m;
+      let out = v * mul;
+      return formatNum(out);
+    });
+  }
+  function parseMixed(s) {
+    s = s.trim();
+    const plus = s.match(/^(\d+)\s*\+\s*(\d+)\s*\/\s*(\d+)$/);
+    if (plus) return parseInt(plus[1],10) + parseInt(plus[2],10)/parseInt(plus[3],10);
+    const frac = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+    if (frac) return parseInt(frac[1],10)/parseInt(frac[2],10);
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+  function formatNum(n) {
+    // keep nice fractions for common halves/quarters when close
+    const fracMap = [[0.25,'1/4'],[0.33,'1/3'],[0.5,'1/2'],[0.67,'2/3'],[0.75,'3/4']];
+    const whole = Math.floor(n + 1e-9);
+    const rem = n - whole;
+    if (Math.abs(rem) < 0.03) return String(whole);
+    for (const [v, label] of fracMap) {
+      if (Math.abs(rem - v) < 0.04) return whole > 0 ? `${whole}+${label}` : label;
+    }
+    const rounded = Math.round(n * 10) / 10;
+    return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+  }
+
+  function recipeMatches(r) {
+    const q = norm(state.q);
+    if (q) {
+      const hay = (r.searchText || '').toLowerCase();
+      // support multiple keywords
+      const parts = q.split(/\s+/).filter(Boolean);
+      for (const p of parts) { if (!hay.includes(p)) return false; }
+    }
+    if (state.category !== '全部' && r.category !== state.category) return false;
+    if (state.func !== 'all' && r.function !== state.func) return false;
+    if (state.time !== 'all') {
+      const t = r.timeMin || 0;
+      if (state.time === '15' && t > 15) return false;
+      if (state.time === '25' && t > 25) return false;
+      if (state.time === '40' && t > 40) return false;
+      if (state.time === '41' && t <= 40) return false;
+    }
+    if (state.pickedIngredients.size > 0) {
+      const names = (r.ingredientNames || []).map(norm);
+      const picks = [...state.pickedIngredients].map(norm);
+      if (state.matchAllIng) {
+        for (const p of picks) { if (!names.some(n => n.includes(p) || p.includes(n))) return false; }
+      } else {
+        let ok = false;
+        for (const p of picks) { if (names.some(n => n.includes(p) || p.includes(n))) { ok = true; break; } }
+        if (!ok) return false;
+      }
+    }
+    return true;
+  }
+
+  function getFiltered() {
+    let list = RECIPES.filter(recipeMatches);
+    const by = state.sort;
+    list.sort((a,b) => {
+      if (by === 'original') return a.order - b.order;
+      if (by === 'time') return (a.timeMin - b.timeMin) || (a.order - b.order);
+      if (by === 'ingredients') return (a.ingredientCount - b.ingredientCount) || (a.order - b.order);
+      if (by === 'steps') return (a.stepCount - b.stepCount) || (a.order - b.order);
+      if (by === 'name') return a.name.localeCompare(b.name, 'zh-CN') || (a.order - b.order);
+      return a.order - b.order;
+    });
+    return list;
+  }
+
+  function ensureSelection(list) {
+    if (!list.length) return;
+    if (!list.some(r => r.id === state.selectedId)) {
+      state.selectedId = list[0].id;
+      state.focusIndex = 0;
+    }
+  }
+
+  function currentRecipe(list) {
+    return list.find(r => r.id === state.selectedId) || list[0] || RECIPES[0];
+  }
+
+  function setView(v) {
+    state.view = v;
+    $$('.viewbtn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    render();
+  }
+  function renderChips() {
+    const cats = ['全部', ...uniq(RECIPES.map(r => r.category))];
+    $('#categoryChips').innerHTML = cats.map(c => {
+      const active = state.category === c;
+      const count = c === '全部' ? RECIPES.length : RECIPES.filter(r => r.category === c).length;
+      return `<button class="chip ${active?'active':''}" data-cat="${esc(c)}">${esc(c)} <span style="opacity:.7">${count}</span></button>`;
+    }).join('');
+    $$('#categoryChips .chip').forEach(btn => btn.addEventListener('click', () => {
+      state.category = btn.dataset.cat;
+      renderChips();
+      render();
+    }));
+  }
+
+  function renderIngredientPick() {
+    const names = uniq(RECIPES.flatMap(r => r.ingredients.map(i => i.name)))
+      .filter(n => n && !/^水$|^纯净水$/.test(n) && !n.includes('OCR不清'))
+      .sort((a,b) => a.localeCompare(b,'zh-CN'));
+    $('#ingredientPick').innerHTML = names.map(name => {
+      const checked = state.pickedIngredients.has(name) ? 'checked' : '';
+      return `<label><input type="checkbox" value="${esc(name)}" ${checked}><span>${esc(name)}</span></label>`;
+    }).join('');
+    $$('#ingredientPick input').forEach(inp => inp.addEventListener('change', () => {
+      if (inp.checked) state.pickedIngredients.add(inp.value); else state.pickedIngredients.delete(inp.value);
+      render();
+    }));
+  }
+
+  function renderFuncSel() {
+    const sel = $('#funcSel');
+    const funcs = uniq(RECIPES.map(r => r.function).filter(Boolean));
+    sel.innerHTML = '<option value="all">全部功能</option>' + funcs.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+    sel.value = state.func;
+  }
+
+  function renderMeta(list) {
+    const total = RECIPES.length;
+    const picks = state.pickedIngredients.size;
+    const parts = [];
+    parts.push(`显示 <strong>${list.length}</strong> / ${total} 道`);
+    if (state.q) parts.push(`关键词“${esc(state.q)}”`);
+    if (state.category !== '全部') parts.push(`分类：${esc(state.category)}`);
+    if (state.func !== 'all') parts.push(`功能：${esc(state.func)}`);
+    if (state.time !== 'all') parts.push(`时长：${esc($('#timeSel').selectedOptions[0]?.textContent || '')}`);
+    if (picks) parts.push(`已选食材 ${picks} 个${state.matchAllIng ? '（同时包含）' : '（任一包含）'}`);
+    meta.innerHTML = parts.map(p => `<span>${p}</span>`).join('<span style="color:var(--line)">|</span>');
+  }
+
+  function cardHTML(r) {
+    const ings = r.ingredients.filter(i => !/^水$|纯净水/.test(i.name)).slice(0,4).map(i => i.name).join('、');
+    const more = r.ingredients.filter(i => !/^水$|纯净水/.test(i.name)).length > 4 ? '…' : '';
+    return `
+      <article class="card">
+        <div class="top">
+          <h2>${esc(r.name)}</h2>
+          <span class="badge">P${r.page}</span>
+        </div>
+        <div class="tags">${r.tags.slice(0,4).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+        <div class="facts">
+          <span>⏱ ${r.timeMin} 分钟</span>
+          <span>🥣 ${r.ingredientCount} 种食材</span>
+          <span>📝 ${r.stepCount} 步</span>
+        </div>
+        <p class="ing-preview">食材：${esc(ings)}${more}</p>
+        <div class="actions">
+          <button class="btn primary" data-open="${esc(r.id)}" data-target="detail">看详情</button>
+          <button class="btn" data-open="${esc(r.id)}" data-target="focus">专注做</button>
+        </div>
+      </article>`;
+  }
+
+  function renderCards(list) {
+    if (!list.length) { app.innerHTML = `<div class="empty">没有匹配的食谱。试试清空筛选或换个关键词。</div>`; return; }
+    // group by category when sort is original and no search/filter that narrows heavily? Optional; keep simple but useful.
+    const groupByCat = (state.sort === 'original' && state.category === '全部' && !state.q && state.pickedIngredients.size === 0);
+    if (groupByCat) {
+      const cats = uniq(list.map(r => r.category));
+      app.innerHTML = cats.map(cat => {
+        const items = list.filter(r => r.category === cat);
+        return `
+          <section style="margin-top:18px">
+            <h3 style="margin:0 0 10px;font-size:18px;display:flex;align-items:center;gap:8px">${esc(cat)} <span class="muted" style="font-size:14px;font-weight:500">${items.length}</span></h3>
+            <div class="grid">${items.map(cardHTML).join('')}</div>
+          </section>`;
+      }).join('');
+    } else {
+      app.innerHTML = `<div class="grid">${list.map(cardHTML).join('')}</div>`;
+    }
+    app.querySelectorAll('[data-open]').forEach(btn => btn.addEventListener('click', () => {
+      state.selectedId = btn.dataset.open;
+      state.focusIndex = 0;
+      setView(btn.dataset.target);
+      window.scrollTo({top: document.querySelector('.views').offsetTop - 70, behavior: 'smooth'});
+    }));
+  }
+  function renderDetail(list) {
+    if (!list.length) { app.innerHTML = `<div class="empty">没有匹配的食谱可展示。</div>`; return; }
+    const r = currentRecipe(list);
+    const idx = list.findIndex(x => x.id === r.id);
+    const prev = list[idx - 1];
+    const next = list[idx + 1];
+    const mul = state.mul;
+
+    const ingRows = r.ingredients.map(i => `
+      <tr>
+        <td data-label="食材"><span class="name">${esc(i.name)}</span></td>
+        <td data-label="用量" class="amount">${esc(scaleAmount(i.amount, mul))}</td>
+        <td data-label="备注" class="muted">${esc(i.note || '')}</td>
+      </tr>`).join('');
+
+    const steps = r.steps.map((s, i) => `
+      <li>
+        <span class="step-n">${i+1}</span>
+        <div class="step-t">${esc(s)}</div>
+      </li>`).join('');
+
+    const tip = r.tips ? `<div class="section"><h3>备注 / 小贴士</h3><div class="note">${esc(r.tips)}</div></div>` : '';
+
+    app.innerHTML = `
+      <div class="detail">
+        <div class="detail-head">
+          <div>
+            <div style="color:var(--muted);font-size:14px;margin-bottom:6px">第 ${r.page} 页 · ${esc(r.category)} · 原始序号 #${r.order}</div>
+            <h2>${esc(r.name)}</h2>
+            <div class="tags" style="margin-top:10px">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+          </div>
+          <div class="detail-nav">
+            <button class="btn" id="prevBtn" ${!prev?'disabled':''}>← 上一个</button>
+            <button class="btn" id="nextBtn" ${!next?'disabled':''}>下一个 →</button>
+          </div>
+        </div>
+
+        <div class="kv">
+          <span class="pill"><strong>功能</strong> ${esc(r.function || '-')}</span>
+          <span class="pill"><strong>时长</strong> 约 ${r.timeMin} 分钟</span>
+          <span class="pill"><strong>份量</strong> ${esc(scaleAmount(r.servings, mul))}${mul!==1?` <span class="muted">(${mul}倍)</span>`:''}</span>
+          <span class="pill"><strong>食材</strong> ${r.ingredientCount} 种</span>
+          <span class="pill"><strong>步骤</strong> ${r.stepCount} 步</span>
+        </div>
+
+        <div class="section">
+          <h3>食材 <span class="muted" style="font-size:14px;font-weight:500">（份量按 ${mul} 倍换算）</span></h3>
+          <table class="ing-table">
+            <thead><tr><th>食材</th><th>用量</th><th>备注</th></tr></thead>
+            <tbody>${ingRows}</tbody>
+          </table>
+        </div>
+
+        <div class="section">
+          <h3>步骤</h3>
+          <ol class="steps">${steps}</ol>
+        </div>
+
+        ${tip}
+
+        <div class="section">
+          <div class="row">
+            <button class="btn primary" id="toFocus">进入步骤专注模式</button>
+            <button class="btn" id="toShop">查看本菜食材清单</button>
+            <button class="btn ghost" id="backCards">返回卡片总览</button>
+          </div>
+        </div>
+        <div class="source-box">原始来源：第 ${r.page} 页（IMG_889${7 + r.page}.png） · 原始顺序 #${r.order}</div>
+      </div>`;
+
+    $('#prevBtn')?.addEventListener('click', () => { if (prev) { state.selectedId = prev.id; state.focusIndex=0; render(); scrollToViews(); } });
+    $('#nextBtn')?.addEventListener('click', () => { if (next) { state.selectedId = next.id; state.focusIndex=0; render(); scrollToViews(); } });
+    $('#toFocus')?.addEventListener('click', () => setView('focus'));
+    $('#toShop')?.addEventListener('click', () => { state.shopScope = 'one'; setView('shop'); });
+    $('#backCards')?.addEventListener('click', () => setView('cards'));
+  }
+  function renderFocus(list) {
+    if (!list.length) { app.innerHTML = `<div class="empty">没有匹配的食谱可展示。</div>`; return; }
+    const r = currentRecipe(list);
+    const steps = r.steps || [];
+    if (state.focusIndex < 0) state.focusIndex = 0;
+    if (state.focusIndex >= steps.length) state.focusIndex = steps.length - 1;
+    const i = state.focusIndex;
+    const key = r.id + ':' + i;
+    const checked = !!state.stepChecks[key];
+    const doneCount = steps.filter((_, idx) => state.stepChecks[r.id + ':' + idx]).length;
+
+    app.innerHTML = `
+      <div class="focus">
+        <div class="focus-top">
+          <div>
+            <p class="focus-title">专注模式 · ${esc(r.name)} <span class="muted">（第 ${r.page} 页）</span></p>
+          </div>
+          <div class="progress">第 ${i+1} / ${steps.length} 步 · 已完成 ${doneCount}/${steps.length}</div>
+        </div>
+
+        <div class="focus-step" aria-live="polite">
+          <div class="big-n">步骤 ${i+1}</div>
+          <div class="big-t">${esc(steps[i])}</div>
+        </div>
+
+        <div class="focus-nav">
+          <button class="btn" id="fPrev" ${i===0?'disabled':''}>← 上一步</button>
+          <button class="btn primary" id="fNext" ${i===steps.length-1?'disabled':''}>下一步 →</button>
+        </div>
+
+        <div class="focus-tools">
+          <label class="checkline"><input type="checkbox" id="stepDone" ${checked?'checked':''}> 标记这一步已完成</label>
+          <button class="btn small" id="resetSteps">清空本菜步骤勾选</button>
+          <button class="btn small ghost" id="toDetail">返回详情</button>
+        </div>
+
+        <div class="step-dots" aria-label="步骤进度">
+          ${steps.map((_, idx) => {
+            const d = !!state.stepChecks[r.id + ':' + idx];
+            const cur = idx === i;
+            return `<button class="dot ${d?'done':''} ${cur?'cur':''}" data-dot="${idx}" aria-label="跳到第 ${idx+1} 步"></button>`;
+          }).join('')}
+        </div>
+
+        <div class="source-box" style="margin-top:16px">
+          <strong>本菜食材速览：</strong>${esc(r.ingredients.map(x => (scaleAmount(x.amount,state.mul) + ' ' + x.name)).join('；'))}
+        </div>
+      </div>`;
+
+    $('#fPrev')?.addEventListener('click', () => { if (state.focusIndex>0) { state.focusIndex--; render(); } });
+    $('#fNext')?.addEventListener('click', () => { if (state.focusIndex<steps.length-1) { state.focusIndex++; render(); } });
+    $('#stepDone')?.addEventListener('change', (e) => {
+      state.stepChecks[key] = e.target.checked;
+      saveJSON('recipe-step-checks', state.stepChecks);
+      render();
+    });
+    $('#resetSteps')?.addEventListener('click', () => {
+      steps.forEach((_, idx) => { delete state.stepChecks[r.id + ':' + idx]; });
+      saveJSON('recipe-step-checks', state.stepChecks);
+      render();
+    });
+    $('#toDetail')?.addEventListener('click', () => setView('detail'));
+    app.querySelectorAll('[data-dot]').forEach(b => b.addEventListener('click', () => { state.focusIndex = Number(b.dataset.dot); render(); }));
+  }
+  function renderShop(list) {
+    if (!list.length) { app.innerHTML = `<div class="empty">没有匹配的食谱可生成清单。</div>`; return; }
+    const r = currentRecipe(list);
+    const scope = state.shopScope || 'filtered'; // 'one' or 'filtered'
+    const items = [];
+    if (scope === 'one') {
+      r.ingredients.forEach(ing => items.push({ ...ing, recipe: r.name, recipeId: r.id }));
+    } else {
+      list.forEach(rec => rec.ingredients.forEach(ing => items.push({ ...ing, recipe: rec.name, recipeId: rec.id })));
+    }
+    // group by ingredient name
+    const groups = new Map();
+    for (const it of items) {
+      const key = it.name;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(it);
+    }
+    const groupNames = [...groups.keys()].sort((a,b) => {
+      // put water last
+      const aw = /水/.test(a) ? 1 : 0;
+      const bw = /水/.test(b) ? 1 : 0;
+      if (aw !== bw) return aw - bw;
+      return a.localeCompare(b, 'zh-CN');
+    });
+
+    const rows = groupNames.map(name => {
+      const arr = groups.get(name);
+      const amt = arr.map(x => {
+        const scaled = scaleAmount(x.amount, state.mul);
+        return scope === 'filtered' && list.length > 1 ? `${scaled}（${x.recipe}）` : scaled;
+      }).join('；');
+      const checkKey = (scope === 'one' ? r.id : 'filtered') + '::' + name;
+      const checked = !!state.shopChecks[checkKey];
+      return `
+        <label class="shop-item ${checked?'checked':''}">
+          <input type="checkbox" data-shopkey="${esc(checkKey)}" ${checked?'checked':''}>
+          <div>
+            <div class="name">${esc(name)}</div>
+            <div class="amt">${esc(amt)}</div>
+          </div>
+        </label>`;
+    }).join('');
+
+    app.innerHTML = `
+      <div class="shop">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div>
+            <h2>食材清单</h2>
+            <div class="muted" style="font-size:14px">勾选“已有/待买”状态（仅保存在本机浏览器）。份量按 ${state.mul} 倍显示。</div>
+          </div>
+          <div class="row">
+            <button class="btn small ${scope==='one'?'toggled':''}" id="scopeOne">当前菜品</button>
+            <button class="btn small ${scope==='filtered'?'toggled':''}" id="scopeFiltered">当前筛选结果（${list.length}道）</button>
+          </div>
+        </div>
+
+        <div class="shop-group">
+          <h3>${scope==='one' ? esc(r.name) : `当前筛选结果共 ${list.length} 道`} · ${groupNames.length} 项食材</h3>
+          ${rows || '<div class="empty">无食材。</div>'}
+        </div>
+
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="clearShop">清空本清单勾选</button>
+          <button class="btn ghost" id="shopToDetail">返回详情</button>
+        </div>
+        <div class="source-box">提示：切换“当前菜品 / 当前筛选结果”可分别查看；勾选状态各自保存。</div>
+      </div>`;
+
+    app.querySelectorAll('[data-shopkey]').forEach(inp => inp.addEventListener('change', () => {
+      state.shopChecks[inp.dataset.shopkey] = inp.checked;
+      saveJSON('recipe-shop-checks', state.shopChecks);
+      inp.closest('.shop-item').classList.toggle('checked', inp.checked);
+    }));
+    $('#scopeOne')?.addEventListener('click', () => { state.shopScope = 'one'; render(); });
+    $('#scopeFiltered')?.addEventListener('click', () => { state.shopScope = 'filtered'; render(); });
+    $('#clearShop')?.addEventListener('click', () => {
+      const prefix = (scope === 'one' ? r.id : 'filtered') + '::';
+      Object.keys(state.shopChecks).forEach(k => { if (k.startsWith(prefix)) delete state.shopChecks[k]; });
+      saveJSON('recipe-shop-checks', state.shopChecks);
+      render();
+    });
+    $('#shopToDetail')?.addEventListener('click', () => setView('detail'));
+  }
+
+  function scrollToViews() {
+    const el = document.querySelector('.views');
+    if (el) window.scrollTo({top: el.offsetTop - 70, behavior: 'smooth'});
+  }
+
+  function render() {
+    const list = getFiltered();
+    ensureSelection(list);
+    renderMeta(list);
+    if (state.view === 'cards') renderCards(list);
+    else if (state.view === 'detail') renderDetail(list);
+    else if (state.view === 'focus') renderFocus(list);
+    else if (state.view === 'shop') renderShop(list);
+  }
+
+  function bind() {
+    $('#q').addEventListener('input', (e) => { state.q = e.target.value; render(); });
+    $('#sortSel').addEventListener('change', (e) => { state.sort = e.target.value; render(); });
+    $('#timeSel').addEventListener('change', (e) => { state.time = e.target.value; render(); });
+    $('#funcSel').addEventListener('change', (e) => { state.func = e.target.value; render(); });
+    $('#servingMul').addEventListener('change', (e) => {
+      const v = Number(e.target.value);
+      state.mul = (Number.isFinite(v) && v > 0) ? Math.min(5, Math.max(0.5, v)) : 1;
+      e.target.value = String(state.mul);
+      render();
+    });
+    $('#matchAllIng').addEventListener('change', (e) => { state.matchAllIng = e.target.checked; render(); });
+    $('#clearIng').addEventListener('click', () => {
+      state.pickedIngredients.clear();
+      $$('#ingredientPick input').forEach(i => i.checked = false);
+      render();
+    });
+    $('#clearBtn').addEventListener('click', () => {
+      state.q=''; state.category='全部'; state.func='all'; state.time='all'; state.sort='original';
+      state.pickedIngredients.clear(); state.matchAllIng=false; state.mul=1; state.shopScope='filtered';
+      $('#q').value=''; $('#sortSel').value='original'; $('#timeSel').value='all'; $('#funcSel').value='all';
+      $('#servingMul').value='1'; $('#matchAllIng').checked=false;
+      renderChips(); renderIngredientPick(); render();
+    });
+    $$('.viewbtn').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
+
+    const toggle = $('#toggleFilters');
+    const panel = $('#filtersPanel');
+    toggle.addEventListener('click', () => {
+      const open = panel.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.textContent = open ? '收起筛选' : '筛选';
+    });
+
+    // sticky shadow
+    const bar = $('#bar');
+    const onScroll = () => bar.classList.toggle('scrolled', window.scrollY > 10);
+    window.addEventListener('scroll', onScroll, {passive:true});
+    onScroll();
+  }
+
+  // init
+  renderChips();
+  renderFuncSel();
+  renderIngredientPick();
+  bind();
+  render();
+})();
+</script>
+</body>
+</html>
